@@ -3,7 +3,7 @@ Post AI
 
 ## Estrutura
 
-- `src/frontend`: React + TypeScript (Vite), servido por nginx, que também encaminha `/api` ao backend
+- `src/frontend`: React + TypeScript (Vite) e Tailwind CSS, servido por nginx, que também encaminha `/api` ao backend
 - `src/backend`: API ASP.NET Core (.NET 10)
 - `docker-compose.yml`: frontend, backend e Postgres
 

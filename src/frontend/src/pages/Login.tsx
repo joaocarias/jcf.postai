@@ -1,7 +1,16 @@
 import { useState, type SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { login } from '../api/auth.ts'
+import { Field } from '../components/Field.tsx'
 import Poster, { type PosterLine } from '../components/Poster.tsx'
+import {
+  buttonClass,
+  formClass,
+  formStatusClass,
+  logoClass,
+  textLinkClass,
+  titleClass,
+} from '../components/styles.ts'
 
 const welcome: PosterLine[] = [
   { text: 'BOM', height: 136, gap: 26 },
@@ -40,35 +49,37 @@ function Login() {
   }
 
   return (
-    <main className="login">
+    <main className="grid min-h-svh md:grid-cols-2">
       <title>Login | Post AI</title>
-      <div className="login-panel">
-        <Link className="logo" to="/">
+      <div className="flex flex-col items-start px-gutter pt-5 pb-10">
+        <Link className={logoClass} to="/">
           Post AI
         </Link>
-        <h1>Login</h1>
-        <form className="form" onSubmit={handleSubmit}>
-          <label>
-            E-mail
-            <input name="email" type="email" autoComplete="username" required />
-          </label>
-          <label>
-            Senha
-            <input name="password" type="password" autoComplete="current-password" required />
-          </label>
-          <button className="button" type="submit" disabled={pending}>
+        <h1 className={`${titleClass} mt-auto mb-7 pt-10 text-[clamp(3rem,6vw,4.5rem)]`}>Login</h1>
+        <form className={`${formClass} mb-4 w-full max-w-[26rem]`} onSubmit={handleSubmit}>
+          <Field label="E-mail" name="email" type="email" autoComplete="username" required />
+          <Field
+            label="Senha"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+          />
+          <button className={buttonClass()} type="submit" disabled={pending}>
             {pending ? 'Entrando…' : 'Entrar'}
           </button>
-          <p className="form-status" role="alert">
+          <p className={formStatusClass} role="alert">
             {error}
           </p>
         </form>
-        <Link className="text-link" to="/">
+        <Link className={`${textLinkClass} mb-auto`} to="/">
           Voltar para a home
         </Link>
       </div>
-      <div className="login-wall">
-        <Poster lines={welcome} color="pink" />
+      <div className="grid place-items-center bg-wall p-8 max-md:hidden">
+        <div className="w-[min(70%,24rem)] -rotate-3">
+          <Poster lines={welcome} color="pink" />
+        </div>
       </div>
     </main>
   )

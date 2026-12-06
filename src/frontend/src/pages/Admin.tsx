@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { getCurrentUser, logout, type CurrentUser } from '../api/auth.ts'
+import { buttonClass, headerClass, logoClass, titleClass } from '../components/styles.ts'
 
 function Admin() {
   const navigate = useNavigate()
@@ -28,23 +29,23 @@ function Admin() {
   return (
     <>
       <title>Admin | Post AI</title>
-      <header className="header">
-        <Link className="logo" to="/admin">
+      <header className={headerClass}>
+        <Link className={logoClass} to="/admin">
           Post AI
         </Link>
         {user && (
           <>
-            <span className="admin-user">{user.email}</span>
-            <button className="button button-small" type="button" onClick={handleLogout}>
+            <span className="ml-auto min-w-0 wrap-anywhere">{user.email}</span>
+            <button className={buttonClass('ink', 'small')} type="button" onClick={handleLogout}>
               Sair
             </button>
           </>
         )}
       </header>
-      <main className="admin">
+      <main className="px-gutter py-[clamp(2rem,5vw,4rem)]">
         {user && (
           <>
-            <h1>Admin</h1>
+            <h1 className={`${titleClass} mb-4 text-title`}>Admin</h1>
             <p>Você entrou. As ferramentas do painel vão aparecer aqui.</p>
           </>
         )}

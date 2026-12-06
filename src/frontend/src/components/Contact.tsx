@@ -1,4 +1,6 @@
 import { useState, type SubmitEvent } from 'react'
+import { Field, TextAreaField } from './Field.tsx'
+import { buttonClass, formClass, formStatusClass, titleClass } from './styles.ts'
 
 function Contact() {
   const [submitted, setSubmitted] = useState(false)
@@ -10,28 +12,24 @@ function Contact() {
   }
 
   return (
-    <section className="contact" id="contato">
+    <section
+      className="grid gap-x-columns gap-y-10 bg-ink px-gutter py-section text-white md:scroll-mt-16 md:grid-cols-2"
+      id="contato"
+    >
       <div>
-        <h2>Fale com a gente</h2>
-        <p>Tem uma dúvida ou quer usar o Post AI no seu negócio? Escreva para nós.</p>
+        <h2 className={`${titleClass} text-title`}>Fale com a gente</h2>
+        <p className="mt-5 max-w-md text-lead">
+          Tem uma dúvida ou quer usar o Post AI no seu negócio? Escreva para nós.
+        </p>
       </div>
-      <form className="form" onSubmit={handleSubmit}>
-        <label>
-          Nome
-          <input name="name" autoComplete="name" required />
-        </label>
-        <label>
-          E-mail
-          <input name="email" type="email" autoComplete="email" required />
-        </label>
-        <label>
-          Mensagem
-          <textarea name="message" rows={5} required />
-        </label>
-        <button className="button button-yellow" type="submit">
+      <form className={formClass} onSubmit={handleSubmit}>
+        <Field label="Nome" name="name" autoComplete="name" required />
+        <Field label="E-mail" name="email" type="email" autoComplete="email" required />
+        <TextAreaField label="Mensagem" name="message" rows={5} required />
+        <button className={buttonClass('yellow')} type="submit">
           Enviar mensagem
         </button>
-        <p className="form-status" role="status">
+        <p className={formStatusClass} role="status">
           {submitted && 'A mensagem não foi enviada: o formulário ainda não está ativo.'}
         </p>
       </form>

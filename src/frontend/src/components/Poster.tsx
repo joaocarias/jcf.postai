@@ -13,6 +13,12 @@ type Props = {
   color: PosterColor
 }
 
+const paperColors: Record<PosterColor, string> = {
+  pink: 'fill-paper-pink',
+  green: 'fill-paper-green',
+  white: 'fill-white',
+}
+
 const LINE_WIDTH = 256
 const CAP_HEIGHT = 0.69 // proporção das maiúsculas da Archivo
 const AVERAGE_LETTER = 0.7 // largura média de uma letra, em em
@@ -21,12 +27,12 @@ const AVERAGE_LETTER = 0.7 // largura média de uma letra, em em
 function Poster({ lines, color }: Props) {
   return (
     <svg
-      className={`poster poster-${color}`}
+      className="w-full fill-ink font-black"
       viewBox="0 0 300 400"
       role="img"
       aria-label={`Cartaz: ${lines.map((line) => line.text).join(' ')}`}
     >
-      <rect className="poster-paper" width="300" height="400" />
+      <rect className={paperColors[color]} width="300" height="400" />
       {lines.map(({ text, height }, index) => {
         const baseline = lines
           .slice(0, index + 1)
