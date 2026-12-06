@@ -14,7 +14,7 @@ import {
 } from '../../api/instagramProfiles.ts'
 import { Field } from '../../components/Field.tsx'
 import { ErrorMessage } from '../../components/Messages.tsx'
-import { buttonClass, buttonIconClass, formClass, iconLinkClass } from '../../components/styles.ts'
+import { buttonClass, buttonIconClass, formClass, secondaryButtonClass } from '../../components/styles.ts'
 import TokenGuide from './TokenGuide.tsx'
 
 type Props = {
@@ -64,10 +64,10 @@ function ConnectionSection({ profile, onChange }: Props) {
     <section
       ref={section}
       id="conexao"
-      className="mt-10 border-t-2 border-black pt-6"
+      className="mt-10 scroll-mt-16 border-t border-line pt-6 md:scroll-mt-0"
       aria-labelledby="connection-title"
     >
-      <h2 id="connection-title" className="mb-4 text-xl font-extrabold">
+      <h2 id="connection-title" className="mb-4 text-lg font-bold">
         Conexão com o Instagram
       </h2>
 
@@ -78,7 +78,7 @@ function ConnectionSection({ profile, onChange }: Props) {
             Conta @{profile.username} conectada.
           </p>
           <button
-            className={`${iconLinkClass} cursor-pointer`}
+            className={secondaryButtonClass}
             type="button"
             disabled={pending}
             onClick={() =>
@@ -95,7 +95,7 @@ function ConnectionSection({ profile, onChange }: Props) {
         </>
       ) : (
         <form className={formClass} onSubmit={handleConnect}>
-          <p className="flex gap-2 font-semibold text-brand">
+          <p className="flex gap-2 font-semibold text-danger">
             <IconAlertTriangle className="mt-[0.15rem] size-5 flex-none" aria-hidden="true" />
             Falta o token de acesso. Sem ele, não é possível enviar stories para esta conta.
           </p>

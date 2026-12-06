@@ -16,7 +16,7 @@ type Props = {
 const colors: Record<PosterColor, { paper: string; text: string }> = {
   red: { paper: 'fill-brand', text: 'fill-white' },
   black: { paper: 'fill-black', text: 'fill-white' },
-  white: { paper: 'fill-white stroke-black stroke-4', text: 'fill-black' },
+  white: { paper: 'fill-white stroke-line stroke-2', text: 'fill-black' },
 }
 
 const LINE_WIDTH = 256
@@ -32,7 +32,7 @@ function Poster({ lines, color }: Props) {
       role="img"
       aria-label={`Cartaz: ${lines.map((line) => line.text).join(' ')}`}
     >
-      <rect className={colors[color].paper} width="300" height="400" />
+      <rect className={colors[color].paper} width="300" height="400" rx="16" />
       {lines.map(({ text, height }, index) => {
         const baseline = lines
           .slice(0, index + 1)

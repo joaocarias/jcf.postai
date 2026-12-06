@@ -1,18 +1,21 @@
 import { IconBrandInstagram, IconSend } from '@tabler/icons-react'
 import { useEffect, useState, type ChangeEvent, type SubmitEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { ApiError } from '../../api/client.ts'
 import { listProfiles, publishStory, type InstagramProfile } from '../../api/instagramProfiles.ts'
 import { Field, SelectField } from '../../components/Field.tsx'
 import { ErrorMessage, SuccessMessage } from '../../components/Messages.tsx'
-import { buttonClass, buttonIconClass, formClass, titleClass } from '../../components/styles.ts'
+import { buttonClass, buttonIconClass, formClass, pageTitleClass } from '../../components/styles.ts'
+import StoryPreview from './StoryPreview.tsx'
 
 const maxBytes = 8 * 1024 * 1024
 
 /** Envia um story avulso, sem campanha. */
 function PostStory() {
   const [profiles, setProfiles] = useState<InstagramProfile[]>()
-  const [selectedId, setSelectedId] = useState('')
+  const [searchParams] = useSearchParams()
+  // A home abre esta página com o perfil já escolhido.
+  const [selectedId, setSelectedId] = useState(searchParams.get('perfil') ?? '')
   const [image, setImage] = useState<{ file: File; url: string }>()
   const [imageError, setImageError] = useState<string>()
   const [error, setError] = useState('')
@@ -69,8 +72,8 @@ function PostStory() {
   }
 
   return (
-    <div className="max-w-xl">
-      <h1 className={`${titleClass} mb-8 text-title`}>Post Story</h1>
+    <div className="max-w-4xl">
+      <h1 className={`${pageTitleClass} mb-6`}>Post Story</h1>
 
       {message && <SuccessMessage>{message}</SuccessMessage>}
       {!profiles && !error && <p>Carregando perfis…</p>}
@@ -90,47 +93,43 @@ function PostStory() {
       )}
 
       {connected.length > 0 && (
-        <form className={formClass} onSubmit={handleSubmit}>
-          <SelectField
-            label="Perfil"
-            name="profile"
-            value={profile?.id ?? ''}
-            disabled={pending}
-            onChange={(event) => setSelectedId(event.target.value)}
-            required
-          >
-            {connected.length > 1 && <option value="">Escolha o perfil</option>}
-            {connected.map(({ id, username }) => (
-              <option key={id} value={id}>
-                @{username}
-              </option>
-            ))}
-          </SelectField>
-          <Field
-            key={sentCount} // esvazia o campo depois de cada envio
-            label="Imagem"
-            name="image"
-            type="file"
-            accept="image/jpeg"
-            hint="JPEG de até 8 MB. O formato ideal é vertical, 1080 × 1920."
-            error={imageError}
-            disabled={pending}
-            onChange={handleImageChange}
-            required
-          />
-          {image && (
-            <img
-              className="aspect-9/16 w-56 border-2 border-black bg-black object-contain"
-              src={image.url}
-              alt="Prévia do story"
+        <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-[1fr_18rem]">
+          <form className={formClass} onSubmit={handleSubmit}>
+            <SelectField
+              label="Perfil"
+              name="profile"
+              value={profile?.id ?? ''}
+              disabled={pending}
+              onChange={(event) => setSelectedId(event.target.value)}
+              required
+            >
+              {connected.length > 1 && <option value="">Escolha o perfil</option>}
+              {connected.map(({ id, username }) => (
+                <option key={id} value={id}>
+                  @{username}
+                </option>
+              ))}
+            </SelectField>
+            <Field
+              key={sentCount} // esvazia o campo depois de cada envio
+              label="Imagem"
+              name="image"
+              type="file"
+              accept="image/jpeg"
+              hint="JPEG de até 8 MB. O formato ideal é vertical, 1080 × 1920."
+              error={imageError}
+              disabled={pending}
+              onChange={handleImageChange}
+              required
             />
-          )}
-          <p>O story é publicado na hora e some em 24 horas.</p>
-          <button className={buttonClass()} type="submit" disabled={pending}>
-            <IconSend className={buttonIconClass} aria-hidden="true" />
-            {pending ? 'Publicando…' : 'Publicar story'}
-          </button>
-        </form>
+            <p>O story é publicado na hora e some em 24 horas.</p>
+            <button className={buttonClass()} type="submit" disabled={pending}>
+              <IconSend className={buttonIconClass} aria-hidden="true" />
+              {pending ? 'Publicando…' : 'Publicar story'}
+            </button>
+          </form>
+          <StoryPreview username={profile?.username} imageUrl={image?.url} />
+        </div>
       )}
 
       <ErrorMessage>{error}</ErrorMessage>

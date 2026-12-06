@@ -9,6 +9,7 @@ import {
   updateProfile,
   type InstagramProfile,
 } from '../../api/instagramProfiles.ts'
+import Avatar from '../../components/Avatar.tsx'
 import DeleteAction from '../../components/DeleteAction.tsx'
 import { Field, TextAreaField } from '../../components/Field.tsx'
 import { ErrorMessage } from '../../components/Messages.tsx'
@@ -16,8 +17,8 @@ import {
   buttonClass,
   buttonIconClass,
   formClass,
-  textLinkClass,
-  titleClass,
+  pageTitleClass,
+  secondaryButtonClass,
 } from '../../components/styles.ts'
 import ConnectionSection from './ConnectionSection.tsx'
 
@@ -81,9 +82,19 @@ function ProfileForm() {
 
   return (
     <div className="max-w-xl">
-      <h1 className={`${titleClass} mb-8 text-title`}>{id ? 'Editar perfil' : 'Novo perfil'}</h1>
+      <h1 className={`${pageTitleClass} mb-6`}>{id ? 'Editar perfil' : 'Novo perfil'}</h1>
 
       {id && !profile && !error && <p>Carregando perfil…</p>}
+
+      {profile && (
+        <div className="mb-6 flex items-center gap-4 rounded-xl bg-surface p-4">
+          <Avatar username={profile.username} isConnected={profile.isConnected} />
+          <div className="min-w-0 wrap-anywhere">
+            <p className="font-semibold">{profile.username}</p>
+            <p className="text-muted">{profile.name}</p>
+          </div>
+        </div>
+      )}
 
       {(!id || profile) && (
         <form className={formClass} onSubmit={handleSubmit}>
@@ -118,12 +129,12 @@ function ProfileForm() {
             defaultValue={profile?.description}
             error={errors.description}
           />
-          <div className="mt-2 flex flex-wrap items-center gap-x-7 gap-y-4">
+          <div className="mt-2 flex flex-wrap items-center gap-3">
             <button className={buttonClass()} type="submit" disabled={pending}>
               <IconCheck className={buttonIconClass} aria-hidden="true" />
               {id ? 'Salvar alterações' : 'Criar perfil'}
             </button>
-            <Link className={textLinkClass} to={listPath}>
+            <Link className={`${secondaryButtonClass} py-3`} to={listPath}>
               Cancelar
             </Link>
           </div>

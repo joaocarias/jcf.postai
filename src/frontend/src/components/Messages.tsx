@@ -5,7 +5,7 @@ export function ErrorMessage({ children }: { children: string }) {
   return (
     <div role="alert">
       {children && (
-        <p className="my-5 flex gap-2 font-semibold text-brand">
+        <p className="my-5 flex gap-2 font-semibold text-danger">
           <IconAlertCircle className="mt-[0.15rem] size-5 flex-none" aria-hidden="true" />
           {children}
         </p>
@@ -16,7 +16,7 @@ export function ErrorMessage({ children }: { children: string }) {
 
 export function SuccessMessage({ children }: { children: string }) {
   return (
-    <p className="mb-6 flex gap-2 border-2 border-black px-4 py-3 font-semibold" role="status">
+    <p className="mb-6 flex gap-2 rounded-lg border border-line bg-surface px-4 py-3 font-semibold" role="status">
       <IconCircleCheck className="mt-[0.15rem] size-5 flex-none" aria-hidden="true" />
       {children}
     </p>

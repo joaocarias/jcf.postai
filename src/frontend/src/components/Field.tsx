@@ -1,7 +1,7 @@
 import { useId, type ComponentProps, type ReactNode } from 'react'
 
 const controlClass =
-  'w-full border-2 border-black bg-white px-[0.9rem] py-3 font-normal text-black focus-visible:outline-offset-0 focus-visible:outline-brand'
+  'w-full rounded-lg border border-field bg-surface px-3.5 py-3 font-normal text-ink focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-brand aria-invalid:border-danger'
 
 type FieldInfo = { label: string; hint?: string; error?: string }
 
@@ -31,7 +31,7 @@ function FieldFrame({
         })}
       </label>
       {message && (
-        <p id={messageId} className={`mt-[0.4rem] ${error ? 'font-semibold text-brand' : ''}`}>
+        <p id={messageId} className={`mt-[0.4rem] text-sm ${error ? 'font-semibold text-danger' : 'text-muted'}`}>
           {message}
         </p>
       )}

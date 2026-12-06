@@ -4,8 +4,8 @@ import { buttonIconClass, iconLinkClass } from '../../components/styles.ts'
 /** Passo a passo para gerar o token no painel da Meta. Os nomes seguem o painel em português. */
 function TokenGuide({ username }: { username: string }) {
   return (
-    <div className="w-full border-2 border-black p-5">
-      <h3 className="mb-3 font-extrabold">Como conseguir o token de acesso</h3>
+    <div className="w-full rounded-xl border border-line p-5">
+      <h3 className="mb-3 font-bold">Como conseguir o token de acesso</h3>
       <ol className="list-decimal space-y-3 pl-5 marker:font-bold">
         <li>
           No aplicativo do Instagram, abra as configurações de <strong>@{username}</strong> e mude

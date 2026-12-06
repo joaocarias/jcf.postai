@@ -1,8 +1,9 @@
-import { IconChevronDown, IconLogout, IconMenu2, IconX, type Icon } from '@tabler/icons-react'
+import { IconChevronDown, IconLogout, IconMoon, IconSun, type Icon } from '@tabler/icons-react'
 import { useId, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import type { CurrentUser } from '../../api/auth.ts'
 import { logoClass } from '../styles.ts'
+import type { Theme } from './useTheme.ts'
 
 export type MenuLink = { label: string; icon: Icon; to: string }
 export type MenuGroup = { label: string; icon: Icon; children: MenuLink[] }
@@ -14,25 +15,27 @@ export type AreaMenu = {
   groups: MenuGroup[]
 }
 
-const itemClass = 'flex w-full items-center gap-3 px-4 py-2.5 text-left font-semibold'
+const itemClass =
+  'flex w-full items-center gap-4 rounded-lg px-3 py-3 text-left hover:bg-fill/70'
 
-type MenuItemProps = { item: MenuLink; end?: boolean; onNavigate: () => void }
-
-function MenuItem({ item, end, onNavigate }: MenuItemProps) {
+function MenuItem({ item, end }: { item: MenuLink; end?: boolean }) {
   return (
     <NavLink
-      className={({ isActive }) => `${itemClass} ${isActive ? 'bg-brand' : 'hover:bg-white/15'}`}
+      className={({ isActive }) => `${itemClass} ${isActive ? 'bg-fill/70 font-bold' : ''}`}
       to={item.to}
       end={end}
-      onClick={onNavigate}
     >
-      <item.icon className="size-5 flex-none" aria-hidden="true" />
-      {item.label}
+      {({ isActive }) => (
+        <>
+          <item.icon className="size-6 flex-none" stroke={isActive ? 2.5 : 1.75} aria-hidden="true" />
+          {item.label}
+        </>
+      )}
     </NavLink>
   )
 }
 
-function MenuSection({ group, onNavigate }: { group: MenuGroup; onNavigate: () => void }) {
+function MenuSection({ group }: { group: MenuGroup }) {
   const { pathname } = useLocation()
   const submenuId = useId()
   // Até a pessoa abrir ou fechar, o grupo acompanha a página atual.
@@ -42,23 +45,23 @@ function MenuSection({ group, onNavigate }: { group: MenuGroup; onNavigate: () =
   return (
     <li>
       <button
-        className={`${itemClass} cursor-pointer hover:bg-white/15`}
+        className={`${itemClass} cursor-pointer`}
         type="button"
         aria-expanded={open}
         aria-controls={submenuId}
         onClick={() => setToggled(!open)}
       >
-        <group.icon className="size-5 flex-none" aria-hidden="true" />
+        <group.icon className="size-6 flex-none" stroke={1.75} aria-hidden="true" />
         {group.label}
         <IconChevronDown
           className={`ml-auto size-5 flex-none transition-[rotate] motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
       </button>
-      <ul id={submenuId} className="pl-4" hidden={!open}>
+      <ul id={submenuId} className="mt-1 space-y-1 pl-5" hidden={!open}>
         {group.children.map((item) => (
           <li key={item.to}>
-            <MenuItem item={item} onNavigate={onNavigate} />
+            <MenuItem item={item} />
           </li>
         ))}
       </ul>
@@ -69,62 +72,94 @@ function MenuSection({ group, onNavigate }: { group: MenuGroup; onNavigate: () =
 type Props = {
   menu: AreaMenu
   user: CurrentUser
+  theme: Theme
+  onToggleTheme: () => void
   onLogout: () => void
 }
 
-function Sidebar({ menu, user, onLogout }: Props) {
-  const menuId = useId()
-  const [menuOpen, setMenuOpen] = useState(false) // só no celular
-  const closeMenu = () => setMenuOpen(false)
-  const ToggleIcon = menuOpen ? IconX : IconMenu2
+/** Menu lateral no computador; no celular, barra no topo e atalhos fixos embaixo. */
+function Sidebar({ menu, user, theme, onToggleTheme, onLogout }: Props) {
+  const shortcuts = [menu.home, ...menu.groups.flatMap((group) => group.children)]
+  const ThemeIcon = theme === 'dark' ? IconSun : IconMoon
+  const themeLabel = theme === 'dark' ? 'Modo claro' : 'Modo escuro'
 
   return (
-    <aside className="flex flex-col bg-black text-white md:sticky md:top-0 md:h-svh md:w-64 md:flex-none md:overflow-y-auto">
-      <div className="flex items-center justify-between p-4">
-        <Link className={logoClass} to={menu.home.to} onClick={closeMenu}>
+    <>
+      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-page py-2 pr-2 pl-5 md:hidden">
+        <Link className={logoClass} to={menu.home.to}>
           Post AI
         </Link>
-        <button
-          className="flex cursor-pointer items-center gap-2 border-2 border-white px-3 py-1.5 font-semibold md:hidden"
-          type="button"
-          aria-expanded={menuOpen}
-          aria-controls={menuId}
-          onClick={() => setMenuOpen(!menuOpen)}
-        >
-          <ToggleIcon className="size-5" aria-hidden="true" />
-          {menuOpen ? 'Fechar' : 'Menu'}
-        </button>
-      </div>
+        <div className="flex">
+          <button
+            className="cursor-pointer p-3"
+            type="button"
+            aria-label={themeLabel}
+            onClick={onToggleTheme}
+          >
+            <ThemeIcon className="size-6" stroke={1.75} aria-hidden="true" />
+          </button>
+          <button className="cursor-pointer p-3" type="button" aria-label="Sair" onClick={onLogout}>
+            <IconLogout className="size-6" stroke={1.75} aria-hidden="true" />
+          </button>
+        </div>
+      </header>
 
-      <div
-        id={menuId}
-        className={`grow flex-col justify-between gap-8 pt-2 md:flex ${menuOpen ? 'flex' : 'hidden'}`}
-      >
-        <nav aria-label={menu.name}>
-          <ul>
+      <aside className="sticky top-0 flex h-svh w-64 flex-none flex-col gap-8 overflow-y-auto border-r border-line px-3 py-8 max-md:hidden">
+        <Link className={`${logoClass} self-start px-3`} to={menu.home.to}>
+          Post AI
+        </Link>
+        <nav className="grow" aria-label={menu.name}>
+          <ul className="space-y-1">
             <li>
-              <MenuItem item={menu.home} end onNavigate={closeMenu} />
+              <MenuItem item={menu.home} end />
             </li>
             {menu.groups.map((group) => (
-              <MenuSection key={group.label} group={group} onNavigate={closeMenu} />
+              <MenuSection key={group.label} group={group} />
             ))}
           </ul>
         </nav>
-
-        <div className="border-t border-white/30 p-4">
-          <p className="font-semibold wrap-anywhere">{user.name}</p>
-          <p className="text-sm wrap-anywhere">{user.email}</p>
-          <button
-            className="mt-3 flex cursor-pointer items-center gap-2 font-semibold underline underline-offset-4"
-            type="button"
-            onClick={onLogout}
-          >
-            <IconLogout className="size-5" aria-hidden="true" />
+        <div>
+          <div className="px-3 pb-3 text-sm wrap-anywhere">
+            <p className="font-semibold">{user.name}</p>
+            <p className="text-muted">{user.email}</p>
+          </div>
+          <button className={`${itemClass} cursor-pointer`} type="button" onClick={onToggleTheme}>
+            <ThemeIcon className="size-6 flex-none" stroke={1.75} aria-hidden="true" />
+            {themeLabel}
+          </button>
+          <button className={`${itemClass} cursor-pointer`} type="button" onClick={onLogout}>
+            <IconLogout className="size-6 flex-none" stroke={1.75} aria-hidden="true" />
             Sair
           </button>
         </div>
-      </div>
-    </aside>
+      </aside>
+
+      <nav
+        className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-page pb-[env(safe-area-inset-bottom)] md:hidden"
+        aria-label={menu.name}
+      >
+        <ul className="flex">
+          {shortcuts.map((item) => (
+            <li key={item.to} className="min-w-0 flex-1">
+              <NavLink
+                className={({ isActive }) =>
+                  `flex flex-col items-center gap-0.5 py-2 text-xs -outline-offset-3 ${isActive ? 'font-bold' : ''}`
+                }
+                to={item.to}
+                end={item === menu.home}
+              >
+                {({ isActive }) => (
+                  <>
+                    <item.icon className="size-6" stroke={isActive ? 2.5 : 1.75} aria-hidden="true" />
+                    {item.label}
+                  </>
+                )}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </>
   )
 }
 

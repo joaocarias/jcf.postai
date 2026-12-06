@@ -1,6 +1,6 @@
 import { IconTrash } from '@tabler/icons-react'
 import { useId, useRef } from 'react'
-import { buttonClass, buttonIconClass, textLinkClass } from './styles.ts'
+import { buttonClass, buttonIconClass, secondaryButtonClass } from './styles.ts'
 
 type Props = {
   /** Texto do botão, como "Excluir usuário". */
@@ -23,9 +23,9 @@ function DeleteAction({ label, name, consequence, disabled, onConfirm }: Props) 
   }
 
   return (
-    <div className="mt-8 border-t-2 border-black pt-6">
+    <div className="mt-8 border-t border-line pt-6">
       <button
-        className="flex cursor-pointer items-center gap-2 font-semibold text-brand underline underline-offset-4"
+        className="flex cursor-pointer items-center gap-2 font-semibold text-danger"
         type="button"
         onClick={() => dialog.current?.showModal()}
       >
@@ -34,20 +34,20 @@ function DeleteAction({ label, name, consequence, disabled, onConfirm }: Props) 
       </button>
       <dialog
         ref={dialog}
-        className="m-auto w-[min(28rem,calc(100%-2.5rem))] border-2 border-black bg-white p-6 text-black backdrop:bg-black/60"
+        className="m-auto w-[min(28rem,calc(100%-2.5rem))] rounded-2xl border border-line bg-page p-6 text-ink backdrop:bg-black/60"
         aria-labelledby={titleId}
       >
         <h2 id={titleId} className="text-xl font-extrabold wrap-anywhere">
           Excluir {name}?
         </h2>
         <p className="mt-2">{consequence}</p>
-        <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-4">
+        <div className="mt-6 flex flex-wrap items-center gap-3">
           <button className={buttonClass()} type="button" disabled={disabled} onClick={handleConfirm}>
             <IconTrash className={buttonIconClass} aria-hidden="true" />
             {label}
           </button>
           <button
-            className={`${textLinkClass} cursor-pointer`}
+            className={`${secondaryButtonClass} py-3`}
             type="button"
             onClick={() => dialog.current?.close()}
           >

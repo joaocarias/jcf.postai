@@ -17,8 +17,8 @@ import {
   buttonClass,
   buttonIconClass,
   formClass,
-  textLinkClass,
-  titleClass,
+  pageTitleClass,
+  secondaryButtonClass,
 } from '../../components/styles.ts'
 
 const listPath = '/admin/usuarios'
@@ -90,7 +90,7 @@ function UserForm() {
 
   return (
     <div className="max-w-xl">
-      <h1 className={`${titleClass} mb-8 text-title`}>{id ? 'Editar usuário' : 'Novo usuário'}</h1>
+      <h1 className={`${pageTitleClass} mb-6`}>{id ? 'Editar usuário' : 'Novo usuário'}</h1>
 
       {id && !user && !error && <p>Carregando usuário…</p>}
 
@@ -148,12 +148,12 @@ function UserForm() {
                 : 'Permite entrar nesta área e gerenciar usuários.'}
             </p>
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-7 gap-y-4">
+          <div className="mt-2 flex flex-wrap items-center gap-3">
             <button className={buttonClass()} type="submit" disabled={pending}>
               <IconCheck className={buttonIconClass} aria-hidden="true" />
               {id ? 'Salvar alterações' : 'Criar usuário'}
             </button>
-            <Link className={textLinkClass} to={listPath}>
+            <Link className={`${secondaryButtonClass} py-3`} to={listPath}>
               Cancelar
             </Link>
           </div>

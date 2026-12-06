@@ -17,7 +17,7 @@ const steps = [
 
 function About() {
   return (
-    <section className="bg-brand px-gutter py-section text-white md:scroll-mt-16" id="sobre">
+    <section className="bg-story-deep px-gutter py-section text-white md:scroll-mt-16" id="sobre">
       <div className="grid items-end gap-x-columns gap-y-6 md:grid-cols-2">
         <h2 className={`${titleClass} text-title`}>
           Para quem cuida do negócio e ainda precisa postar

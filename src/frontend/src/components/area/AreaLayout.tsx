@@ -4,6 +4,7 @@ import { getCurrentUser, homePath, isAdmin, logout, type CurrentUser } from '../
 import { ErrorMessage } from '../Messages.tsx'
 import type { AreaContext } from './context.ts'
 import Sidebar, { type AreaMenu } from './Sidebar.tsx'
+import { useTheme } from './useTheme.ts'
 
 type Props = {
   menu: AreaMenu
@@ -13,6 +14,7 @@ type Props = {
 /** Página com menu lateral que exige sessão ativa. */
 function AreaLayout({ menu, adminOnly = false }: Props) {
   const navigate = useNavigate()
+  const { theme, toggleTheme } = useTheme()
   // undefined: carregando; null: sem sessão.
   const [user, setUser] = useState<CurrentUser | null>()
   const [error, setError] = useState('')
@@ -44,8 +46,16 @@ function AreaLayout({ menu, adminOnly = false }: Props) {
   return (
     <div className="min-h-svh md:flex">
       <title>{`${menu.name} | Post AI`}</title>
-      {user && <Sidebar menu={menu} user={user} onLogout={handleLogout} />}
-      <main className="min-w-0 grow px-5 py-8 md:px-10 md:py-12">
+      {user && (
+        <Sidebar
+          menu={menu}
+          user={user}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onLogout={handleLogout}
+        />
+      )}
+      <main className="min-w-0 grow px-5 pt-6 pb-28 md:px-10 md:py-10">
         <ErrorMessage>{error}</ErrorMessage>
         {user && <Outlet context={{ currentUser: user, reloadCurrentUser } satisfies AreaContext} />}
       </main>
