@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 
 const controlClass =
-  'w-full border-2 border-ink bg-white px-[0.9rem] py-3 font-normal text-ink focus-visible:outline-offset-0 focus-visible:outline-paper-pink'
+  'w-full border-2 border-black bg-white px-[0.9rem] py-3 font-normal text-black focus-visible:outline-offset-0 focus-visible:outline-brand'
 
 const labelClass = 'grid w-full gap-[0.4rem] font-semibold'
 

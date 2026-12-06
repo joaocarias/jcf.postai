@@ -68,7 +68,7 @@ function Login() {
           <button className={buttonClass()} type="submit" disabled={pending}>
             {pending ? 'Entrando…' : 'Entrar'}
           </button>
-          <p className={formStatusClass} role="alert">
+          <p className={`${formStatusClass} text-brand`} role="alert">
             {error}
           </p>
         </form>
@@ -76,9 +76,9 @@ function Login() {
           Voltar para a home
         </Link>
       </div>
-      <div className="grid place-items-center bg-wall p-8 max-md:hidden">
+      <div className="grid place-items-center bg-brand p-8 max-md:hidden">
         <div className="w-[min(70%,24rem)] -rotate-3">
-          <Poster lines={welcome} color="pink" />
+          <Poster lines={welcome} color="white" />
         </div>
       </div>
     </main>

@@ -6,17 +6,17 @@ export type PosterLine = {
   gap: number
 }
 
-export type PosterColor = 'pink' | 'green' | 'white'
+export type PosterColor = 'red' | 'black' | 'white'
 
 type Props = {
   lines: PosterLine[]
   color: PosterColor
 }
 
-const paperColors: Record<PosterColor, string> = {
-  pink: 'fill-paper-pink',
-  green: 'fill-paper-green',
-  white: 'fill-white',
+const colors: Record<PosterColor, { paper: string; text: string }> = {
+  red: { paper: 'fill-brand', text: 'fill-white' },
+  black: { paper: 'fill-black', text: 'fill-white' },
+  white: { paper: 'fill-white stroke-black stroke-4', text: 'fill-black' },
 }
 
 const LINE_WIDTH = 256
@@ -27,12 +27,12 @@ const AVERAGE_LETTER = 0.7 // largura média de uma letra, em em
 function Poster({ lines, color }: Props) {
   return (
     <svg
-      className="w-full fill-ink font-black"
+      className={`w-full font-black ${colors[color].text}`}
       viewBox="0 0 300 400"
       role="img"
       aria-label={`Cartaz: ${lines.map((line) => line.text).join(' ')}`}
     >
-      <rect className={paperColors[color]} width="300" height="400" />
+      <rect className={colors[color].paper} width="300" height="400" />
       {lines.map(({ text, height }, index) => {
         const baseline = lines
           .slice(0, index + 1)

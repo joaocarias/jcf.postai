@@ -13,7 +13,7 @@ function Contact() {
 
   return (
     <section
-      className="grid gap-x-columns gap-y-10 bg-ink px-gutter py-section text-white md:scroll-mt-16 md:grid-cols-2"
+      className="grid gap-x-columns gap-y-10 bg-black px-gutter py-section text-white md:scroll-mt-16 md:grid-cols-2"
       id="contato"
     >
       <div>
@@ -26,7 +26,7 @@ function Contact() {
         <Field label="Nome" name="name" autoComplete="name" required />
         <Field label="E-mail" name="email" type="email" autoComplete="email" required />
         <TextAreaField label="Mensagem" name="message" rows={5} required />
-        <button className={buttonClass('yellow')} type="submit">
+        <button className={buttonClass('normal', 'dark')} type="submit">
           Enviar mensagem
         </button>
         <p className={formStatusClass} role="status">

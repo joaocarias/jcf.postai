@@ -14,7 +14,7 @@ const examples: Example[] = [
   {
     idea: 'Sábado tem pão saindo do forno às 7h',
     caption: 'Sábado o forno liga cedo. Às 7h tem pão quentinho esperando por você.',
-    color: 'pink',
+    color: 'red',
     lines: [
       { text: 'PÃO', height: 120, gap: 52 },
       { text: 'QUENTINHO', height: 48, gap: 18 },
@@ -25,7 +25,7 @@ const examples: Example[] = [
   {
     idea: 'Banho com 20% de desconto às terças',
     caption: 'Terça é dia de pet cheiroso: banho com 20% de desconto. Chame a gente e marque o horário.',
-    color: 'green',
+    color: 'black',
     lines: [
       { text: 'TERÇA', height: 72, gap: 24 },
       { text: 'É DIA DE', height: 36, gap: 32 },
@@ -58,7 +58,7 @@ function Hero() {
 
   return (
     <section
-      className="grid gap-x-columns gap-y-10 overflow-x-clip bg-wall px-gutter pt-[clamp(1.5rem,4vw,3.5rem)] pb-section md:scroll-mt-16 md:grid-cols-2 md:grid-rows-[auto_1fr]"
+      className="grid gap-x-columns gap-y-10 overflow-x-clip px-gutter pt-[clamp(1.5rem,4vw,3.5rem)] pb-section md:scroll-mt-16 md:grid-cols-2 md:grid-rows-[auto_1fr]"
       id="home"
     >
       <div>
@@ -87,7 +87,7 @@ function Hero() {
             className="flex cursor-pointer items-baseline gap-3 py-2 has-checked:font-bold"
           >
             <input
-              className="size-[1.1rem] flex-none translate-y-[0.15rem] accent-ink"
+              className="size-[1.1rem] flex-none translate-y-[0.15rem] accent-brand"
               type="radio"
               name="idea"
               checked={index === selected}

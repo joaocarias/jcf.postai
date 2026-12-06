@@ -3,12 +3,8 @@
 @theme {
   --font-sans: 'Archivo Variable', system-ui, sans-serif;
 
-  --color-wall: #ffd21f;
-  --color-wall-light: #ffe069;
-  --color-ink: #1a237a;
-  --color-ink-dark: #0f1658;
-  --color-paper-pink: #ff8fb0;
-  --color-paper-green: #35c48d;
+  --color-brand: #d90d1e;
+  --color-brand-dark: #ad0815;
 
   --text-lead: 1.1875rem;
   --text-title: clamp(2.25rem, 4.5vw, 3.75rem);
@@ -24,7 +20,7 @@
 @layer base {
   html {
     background: var(--color-white);
-    color: var(--color-ink);
+    color: var(--color-black);
     font-size: 1.0625rem;
     line-height: 1.55;
     scroll-behavior: smooth;

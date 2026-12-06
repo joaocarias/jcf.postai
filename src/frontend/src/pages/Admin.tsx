@@ -36,7 +36,7 @@ function Admin() {
         {user && (
           <>
             <span className="ml-auto min-w-0 wrap-anywhere">{user.email}</span>
-            <button className={buttonClass('ink', 'small')} type="button" onClick={handleLogout}>
+            <button className={buttonClass('small')} type="button" onClick={handleLogout}>
               Sair
             </button>
           </>

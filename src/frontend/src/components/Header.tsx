@@ -24,7 +24,7 @@ function Header() {
           </Link>
         ))}
       </nav>
-      <Link className={buttonClass('ink', 'small')} to="/login">
+      <Link className={buttonClass('small')} to="/login">
         Login
       </Link>
     </header>

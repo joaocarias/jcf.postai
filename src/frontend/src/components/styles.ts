@@ -1,11 +1,12 @@
 /** Classes compartilhadas por elementos diferentes, como <Link> e <button>. */
 
 const buttonBase =
-  'inline-block cursor-pointer font-bold leading-[1.2] disabled:cursor-wait disabled:opacity-65'
+  'inline-block cursor-pointer bg-brand font-bold leading-[1.2] text-white hover:bg-brand-dark disabled:cursor-wait disabled:opacity-65'
 
-const buttonColors = {
-  ink: 'bg-ink text-white hover:bg-ink-dark focus-visible:outline-ink',
-  yellow: 'bg-wall text-ink hover:bg-wall-light focus-visible:outline-white',
+/** O contorno de foco precisa contrastar com o fundo em que o botão está. */
+const buttonSurfaces = {
+  light: 'focus-visible:outline-black',
+  dark: 'focus-visible:outline-white',
 }
 
 const buttonSizes = {
@@ -14,10 +15,10 @@ const buttonSizes = {
 }
 
 export function buttonClass(
-  color: keyof typeof buttonColors = 'ink',
   size: keyof typeof buttonSizes = 'normal',
+  surface: keyof typeof buttonSurfaces = 'light',
 ) {
-  return `${buttonBase} ${buttonColors[color]} ${buttonSizes[size]}`
+  return `${buttonBase} ${buttonSizes[size]} ${buttonSurfaces[surface]}`
 }
 
 export const textLinkClass = 'font-semibold underline underline-offset-[0.25em]'
@@ -27,7 +28,7 @@ export const logoClass = 'text-[1.75rem] font-black leading-[0.95] font-stretch-
 export const titleClass = 'font-black leading-[0.95] text-balance font-stretch-75%'
 
 export const headerClass =
-  'flex items-center gap-x-8 gap-y-4 bg-wall px-gutter py-[0.9rem] md:sticky md:top-0 md:z-10'
+  'flex items-center gap-x-8 gap-y-4 border-b-2 border-black bg-white px-gutter py-[0.9rem] md:sticky md:top-0 md:z-10'
 
 export const formClass = 'grid justify-items-start gap-5'
 
