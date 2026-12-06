@@ -12,7 +12,8 @@ var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi("/swagger/{documentName}/swagger.json");
+    app.UseSwaggerUI(options => options.SwaggerEndpoint("/swagger/v1/swagger.json", "Post AI v1"));
 }
 
 app.MapGet("/api/health", async (NpgsqlDataSource db, ILogger<Program> logger, CancellationToken ct) =>

@@ -23,6 +23,7 @@ services:
     build: ./src/backend
     restart: unless-stopped
     environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       ConnectionStrings__Default: Host=db;Port=5432;Database=${POSTGRES_DB:-postai};Username=${POSTGRES_USER:-postai};Password=${POSTGRES_PASSWORD}
     depends_on:
       db:

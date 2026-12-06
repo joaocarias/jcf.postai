@@ -17,6 +17,8 @@ docker compose up -d --build
 
 Aplicação: http://localhost:8080. Status da API e do banco: http://localhost:8080/api/health.
 
+Swagger: http://localhost:8080/swagger (só com `ASPNETCORE_ENVIRONMENT=Development`, como no `.env.example`). Fora dos containers: http://localhost:5107/swagger.
+
 ## Desenvolvimento sem containers
 
 Suba só o banco com `docker compose up -d db` e informe a conexão ao backend uma única vez:
