@@ -16,5 +16,7 @@ public class User : IdentityUser<Guid>
         UserName = email;
     }
 
+    public string Name { get; set; } = "";
+
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
 }

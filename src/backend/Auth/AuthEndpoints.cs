@@ -10,7 +10,7 @@ public record LoginRequest(
     [Required, EmailAddress, MaxLength(254)] string Email,
     [Required, MaxLength(128)] string Password);
 
-public record CurrentUser(string Email, IEnumerable<string> Roles);
+public record CurrentUser(Guid Id, string Name, string Email, IEnumerable<string> Roles);
 
 public static class AuthEndpoints
 {
@@ -28,11 +28,19 @@ public static class AuthEndpoints
             return TypedResults.NoContent();
         });
 
-        group.MapGet("/me", (ClaimsPrincipal user) => new CurrentUser(
-                user.FindFirstValue(ClaimTypes.Email)!,
-                user.FindAll(ClaimTypes.Role).Select(role => role.Value)))
+        group.MapGet("/me", MeAsync)
             .RequireAuthorization();
     }
+
+    private static async Task<Results<Ok<CurrentUser>, UnauthorizedHttpResult>> MeAsync(
+        ClaimsPrincipal principal, UserManager<User> users)
+    {
+        var user = await users.GetUserAsync(principal);
+        return user is null ? TypedResults.Unauthorized() : TypedResults.Ok(await ToCurrentUserAsync(users, user));
+    }
+
+    private static async Task<CurrentUser> ToCurrentUserAsync(UserManager<User> users, User user) =>
+        new(user.Id, user.Name, user.Email!, await users.GetRolesAsync(user));
 
     private static async Task<Results<Ok<CurrentUser>, UnauthorizedHttpResult>> LoginAsync(
         LoginRequest request,
@@ -49,7 +57,7 @@ public static class AuthEndpoints
 
         var result = await signIn.PasswordSignInAsync(user, request.Password, isPersistent: false, lockoutOnFailure: true);
         return result.Succeeded
-            ? TypedResults.Ok(new CurrentUser(user.Email!, await users.GetRolesAsync(user)))
+            ? TypedResults.Ok(await ToCurrentUserAsync(users, user))
             : TypedResults.Unauthorized();
     }
 }

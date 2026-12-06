@@ -1,16 +1,33 @@
-import type { ComponentProps } from 'react'
+import { useId, type ComponentProps } from 'react'
 
 const controlClass =
   'w-full border-2 border-black bg-white px-[0.9rem] py-3 font-normal text-black focus-visible:outline-offset-0 focus-visible:outline-brand'
 
 const labelClass = 'grid w-full gap-[0.4rem] font-semibold'
 
-export function Field({ label, ...input }: { label: string } & ComponentProps<'input'>) {
+type FieldProps = { label: string; hint?: string; error?: string } & ComponentProps<'input'>
+
+export function Field({ label, hint, error, ...input }: FieldProps) {
+  const messageId = useId()
+  const message = error ?? hint
+
   return (
-    <label className={labelClass}>
-      {label}
-      <input className={controlClass} {...input} />
-    </label>
+    <div className="w-full">
+      <label className={labelClass}>
+        {label}
+        <input
+          className={controlClass}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={message ? messageId : undefined}
+          {...input}
+        />
+      </label>
+      {message && (
+        <p id={messageId} className={`mt-[0.4rem] ${error ? 'font-semibold text-brand' : ''}`}>
+          {message}
+        </p>
+      )}
+    </div>
   )
 }
 

@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using Jcf.PostAI.Api.Auth;
 using Jcf.PostAI.Api.Data;
+using Jcf.PostAI.Api.Users;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
@@ -47,7 +48,11 @@ builder.Services.AddIdentity<User, IdentityRole<Guid>>(options =>
         options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
     })
     .AddEntityFrameworkStores<AppDbContext>()
+    .AddErrorDescriber<PortugueseIdentityErrorDescriber>()
     .AddDefaultTokenProviders();
+// Prazo para uma sessão aberta perceber exclusão, troca de senha ou mudança de perfil.
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+    options.ValidationInterval = TimeSpan.FromMinutes(1));
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.Cookie.Name = "postai.session";
@@ -109,5 +114,6 @@ app.MapGet("/api/health", async (NpgsqlDataSource db, ILogger<Program> logger, C
 .WithName("GetHealth");
 
 app.MapAuthEndpoints();
+app.MapUserEndpoints();
 
 app.Run();

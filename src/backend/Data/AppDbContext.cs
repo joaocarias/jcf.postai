@@ -18,6 +18,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         modelBuilder.Entity<User>(user =>
         {
             user.ToTable("Users");
+            user.Property(u => u.Name).HasMaxLength(100);
             user.HasIndex(u => u.NormalizedEmail).HasDatabaseName("EmailIndex").IsUnique();
         });
         modelBuilder.Entity<IdentityRole<Guid>>(role =>

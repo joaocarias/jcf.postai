@@ -26,7 +26,7 @@ public static class DatabaseInitializer
         }
 
         var users = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
-        var admin = new User(email.Trim()) { EmailConfirmed = true };
+        var admin = new User(email.Trim()) { Name = "Administrador", EmailConfirmed = true };
 
         // Transação: sem ela, uma falha no perfil deixaria um usuário sem acesso e impediria nova tentativa.
         await using var transaction = await db.Database.BeginTransactionAsync();
