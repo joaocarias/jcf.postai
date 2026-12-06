@@ -1,14 +1,16 @@
+import { IconArrowLeft, IconLogin2 } from '@tabler/icons-react'
 import { useState, type SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { login } from '../api/auth.ts'
+import { homePath, login } from '../api/auth.ts'
 import { Field } from '../components/Field.tsx'
+import { ErrorMessage } from '../components/Messages.tsx'
 import Poster, { type PosterLine } from '../components/Poster.tsx'
 import {
   buttonClass,
+  buttonIconClass,
   formClass,
-  formStatusClass,
+  iconLinkClass,
   logoClass,
-  textLinkClass,
   titleClass,
 } from '../components/styles.ts'
 
@@ -37,8 +39,8 @@ function Login() {
 
     try {
       const result = await login(String(data.get('email')), String(data.get('password')))
-      if (result === 'ok') {
-        navigate('/admin', { replace: true })
+      if (typeof result === 'object') {
+        navigate(homePath(result), { replace: true })
         return
       }
       setError(messages[result])
@@ -66,13 +68,13 @@ function Login() {
             required
           />
           <button className={buttonClass()} type="submit" disabled={pending}>
+            <IconLogin2 className={buttonIconClass} aria-hidden="true" />
             {pending ? 'Entrando…' : 'Entrar'}
           </button>
-          <p className={`${formStatusClass} text-brand`} role="alert">
-            {error}
-          </p>
         </form>
-        <Link className={`${textLinkClass} mb-auto`} to="/">
+        <ErrorMessage>{error}</ErrorMessage>
+        <Link className={`${iconLinkClass} mt-4 mb-auto`} to="/">
+          <IconArrowLeft className={buttonIconClass} aria-hidden="true" />
           Voltar para a home
         </Link>
       </div>

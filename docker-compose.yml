@@ -26,6 +26,12 @@ services:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       Admin__Email: ${ADMIN_EMAIL:?defina ADMIN_EMAIL no .env}
       Admin__Password: ${ADMIN_PASSWORD:?defina ADMIN_PASSWORD no .env}
+      Instagram__TokenKey: ${INSTAGRAM_TOKEN_KEY:?defina INSTAGRAM_TOKEN_KEY no .env}
+      Storage__ServiceUrl: ${STORAGE_SERVICE_URL:-}
+      Storage__Region: ${STORAGE_REGION:-auto}
+      Storage__Bucket: ${STORAGE_BUCKET:-}
+      Storage__AccessKey: ${STORAGE_ACCESS_KEY:-}
+      Storage__SecretKey: ${STORAGE_SECRET_KEY:-}
       ConnectionStrings__Default: Host=db;Port=5432;Database=${POSTGRES_DB:-postai};Username=${POSTGRES_USER:-postai};Password=${POSTGRES_PASSWORD}
     depends_on:
       db:

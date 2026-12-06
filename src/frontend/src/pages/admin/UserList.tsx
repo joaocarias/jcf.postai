@@ -1,20 +1,21 @@
+import { IconPencil, IconPlus } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { listUsers, type User } from '../../api/users.ts'
-import { buttonClass, textLinkClass, titleClass } from '../../components/styles.ts'
+import { ErrorMessage, SuccessMessage } from '../../components/Messages.tsx'
+import { buttonClass, buttonIconClass, iconLinkClass, titleClass } from '../../components/styles.ts'
 
 const dateFormat = new Intl.DateTimeFormat('pt-BR')
 
 function UserList() {
-  const location = useLocation()
-  const message: string | undefined = location.state?.message
+  const message: string | undefined = useLocation().state?.message
   const [users, setUsers] = useState<User[]>()
-  const [failed, setFailed] = useState(false)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     listUsers()
       .then(setUsers)
-      .catch(() => setFailed(true))
+      .catch(() => setError('Não foi possível carregar os usuários. Recarregue a página.'))
   }, [])
 
   return (
@@ -22,21 +23,14 @@ function UserList() {
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <h1 className={`${titleClass} text-title`}>Usuários</h1>
         <Link className={buttonClass()} to="/admin/usuarios/novo">
+          <IconPlus className={buttonIconClass} aria-hidden="true" />
           Novo usuário
         </Link>
       </div>
 
-      {message && (
-        <p className="mb-6 border-2 border-black px-4 py-3 font-semibold" role="status">
-          {message}
-        </p>
-      )}
-      {failed && (
-        <p className="font-semibold text-brand" role="alert">
-          Não foi possível carregar os usuários. Recarregue a página.
-        </p>
-      )}
-      {!failed && !users && <p>Carregando usuários…</p>}
+      {message && <SuccessMessage>{message}</SuccessMessage>}
+      <ErrorMessage>{error}</ErrorMessage>
+      {!error && !users && <p>Carregando usuários…</p>}
 
       {users && (
         <table className="w-full text-left">
@@ -63,10 +57,11 @@ function UserList() {
                 </td>
                 <td className="py-3 text-right">
                   <Link
-                    className={textLinkClass}
+                    className={iconLinkClass}
                     to={`/admin/usuarios/${user.id}`}
                     aria-label={`Editar ${user.name}`}
                   >
+                    <IconPencil className={buttonIconClass} aria-hidden="true" />
                     Editar
                   </Link>
                 </td>

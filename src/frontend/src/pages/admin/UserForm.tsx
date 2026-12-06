@@ -1,17 +1,25 @@
-import { useEffect, useRef, useState, type SubmitEvent } from 'react'
+import { IconCheck } from '@tabler/icons-react'
+import { useEffect, useState, type SubmitEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { ApiError, type FieldErrors } from '../../api/client.ts'
 import {
-  ApiError,
   createUser,
   deleteUser,
   getUser,
   updateUser,
-  type FieldErrors,
   type User,
 } from '../../api/users.ts'
+import { useArea } from '../../components/area/context.ts'
+import DeleteAction from '../../components/DeleteAction.tsx'
 import { Field } from '../../components/Field.tsx'
-import { buttonClass, formClass, textLinkClass, titleClass } from '../../components/styles.ts'
-import { useAdmin } from './context.ts'
+import { ErrorMessage } from '../../components/Messages.tsx'
+import {
+  buttonClass,
+  buttonIconClass,
+  formClass,
+  textLinkClass,
+  titleClass,
+} from '../../components/styles.ts'
 
 const listPath = '/admin/usuarios'
 
@@ -19,8 +27,7 @@ const listPath = '/admin/usuarios'
 function UserForm() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { currentUser, reloadCurrentUser } = useAdmin()
-  const deleteDialog = useRef<HTMLDialogElement>(null)
+  const { currentUser, reloadCurrentUser } = useArea()
   const [user, setUser] = useState<User>()
   const [errors, setErrors] = useState<FieldErrors>({})
   const [error, setError] = useState('')
@@ -78,7 +85,6 @@ function UserForm() {
     } catch (reason) {
       setError(describeError(reason, 'Não foi possível excluir. Tente de novo.'))
       setPending(false)
-      deleteDialog.current?.close()
     }
   }
 
@@ -144,6 +150,7 @@ function UserForm() {
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-7 gap-y-4">
             <button className={buttonClass()} type="submit" disabled={pending}>
+              <IconCheck className={buttonIconClass} aria-hidden="true" />
               {id ? 'Salvar alterações' : 'Criar usuário'}
             </button>
             <Link className={textLinkClass} to={listPath}>
@@ -153,47 +160,16 @@ function UserForm() {
         </form>
       )}
 
-      <p className="mt-5 font-semibold text-brand" role="alert">
-        {error}
-      </p>
+      <ErrorMessage>{error}</ErrorMessage>
 
       {user && !isSelf && (
-        <div className="mt-8 border-t-2 border-black pt-6">
-          <button
-            className="cursor-pointer font-semibold text-brand underline underline-offset-4"
-            type="button"
-            onClick={() => deleteDialog.current?.showModal()}
-          >
-            Excluir usuário
-          </button>
-          <dialog
-            ref={deleteDialog}
-            className="m-auto w-[min(28rem,calc(100%-2.5rem))] border-2 border-black bg-white p-6 text-black backdrop:bg-black/60"
-            aria-labelledby="delete-title"
-          >
-            <h2 id="delete-title" className="text-xl font-extrabold wrap-anywhere">
-              Excluir {user.name}?
-            </h2>
-            <p className="mt-2">A conta perde o acesso e não pode ser recuperada.</p>
-            <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-4">
-              <button
-                className={buttonClass()}
-                type="button"
-                disabled={pending}
-                onClick={handleDelete}
-              >
-                Excluir usuário
-              </button>
-              <button
-                className={`${textLinkClass} cursor-pointer`}
-                type="button"
-                onClick={() => deleteDialog.current?.close()}
-              >
-                Cancelar
-              </button>
-            </div>
-          </dialog>
-        </div>
+        <DeleteAction
+          label="Excluir usuário"
+          name={user.name}
+          consequence="A conta e os perfis do Instagram cadastrados por ela são removidos e não podem ser recuperados."
+          disabled={pending}
+          onConfirm={handleDelete}
+        />
       )}
     </div>
   )

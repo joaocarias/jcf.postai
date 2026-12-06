@@ -1,15 +1,24 @@
 export type CurrentUser = { id: string; name: string; email: string; roles: string[] }
 
-export type LoginResult = 'ok' | 'invalid' | 'blocked'
+export type LoginFailure = 'invalid' | 'blocked'
 
-export async function login(email: string, password: string): Promise<LoginResult> {
+export function isAdmin(user: CurrentUser) {
+  return user.roles.includes('Admin')
+}
+
+/** Área inicial de cada perfil de acesso. */
+export function homePath(user: CurrentUser) {
+  return isAdmin(user) ? '/admin' : '/app'
+}
+
+export async function login(email: string, password: string): Promise<CurrentUser | LoginFailure> {
   const response = await fetch('/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
   })
 
-  if (response.ok) return 'ok'
+  if (response.ok) return response.json()
   if (response.status === 400 || response.status === 401) return 'invalid'
   if (response.status === 429) return 'blocked'
   throw new Error(`Falha no login: ${response.status}`)

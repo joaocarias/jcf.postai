@@ -1,6 +1,8 @@
 using System.Threading.RateLimiting;
 using Jcf.PostAI.Api.Auth;
 using Jcf.PostAI.Api.Data;
+using Jcf.PostAI.Api.Instagram;
+using Jcf.PostAI.Api.Storage;
 using Jcf.PostAI.Api.Swagger;
 using Jcf.PostAI.Api.Users;
 using Microsoft.AspNetCore.DataProtection;
@@ -73,6 +75,14 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
+builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection("Storage"));
+builder.Services.AddSingleton<MediaStorage>();
+builder.Services.AddSingleton<TokenProtector>();
+builder.Services.AddHttpClient<InstagramClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddSwaggerWithLogin();
@@ -87,6 +97,9 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+
+// Falha já na inicialização se a chave estiver ausente ou inválida.
+app.Services.GetRequiredService<TokenProtector>();
 
 await app.InitializeDatabaseAsync();
 
@@ -119,5 +132,7 @@ app.MapGet("/api/health", async (NpgsqlDataSource db, ILogger<Program> logger, C
 
 app.MapAuthEndpoints();
 app.MapUserEndpoints();
+app.MapInstagramProfileEndpoints();
+app.MapInstagramPublishingEndpoints();
 
 app.Run();

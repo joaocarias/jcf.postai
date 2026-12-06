@@ -8,6 +8,8 @@ namespace Jcf.PostAI.Api.Data;
 public class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<User, IdentityRole<Guid>, Guid>(options), IDataProtectionKeyContext
 {
+    public DbSet<InstagramProfile> InstagramProfiles => Set<InstagramProfile>();
+
     // Chaves que cifram o cookie de login; no banco, as sessões sobrevivem à troca do container.
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
@@ -20,6 +22,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             user.ToTable("Users");
             user.Property(u => u.Name).HasMaxLength(100);
             user.HasIndex(u => u.NormalizedEmail).HasDatabaseName("EmailIndex").IsUnique();
+        });
+        modelBuilder.Entity<InstagramProfile>(profile =>
+        {
+            profile.Property(p => p.Username).HasMaxLength(30);
+            profile.Property(p => p.Name).HasMaxLength(100);
+            profile.Property(p => p.Description).HasMaxLength(1000);
+            profile.Property(p => p.InstagramUserId).HasMaxLength(50);
+            profile.HasIndex(p => new { p.UserId, p.Username }).IsUnique();
+            profile.HasOne<User>().WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<IdentityRole<Guid>>(role =>
         {

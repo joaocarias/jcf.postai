@@ -1,6 +1,7 @@
+import { IconSend } from '@tabler/icons-react'
 import { useState, type SubmitEvent } from 'react'
 import { Field, TextAreaField } from './Field.tsx'
-import { buttonClass, formClass, formStatusClass, titleClass } from './styles.ts'
+import { buttonClass, buttonIconClass, formClass, formStatusClass, titleClass } from './styles.ts'
 
 function Contact() {
   const [submitted, setSubmitted] = useState(false)
@@ -27,6 +28,7 @@ function Contact() {
         <Field label="E-mail" name="email" type="email" autoComplete="email" required />
         <TextAreaField label="Mensagem" name="message" rows={5} required />
         <button className={buttonClass('normal', 'dark')} type="submit">
+          <IconSend className={buttonIconClass} aria-hidden="true" />
           Enviar mensagem
         </button>
         <p className={formStatusClass} role="status">

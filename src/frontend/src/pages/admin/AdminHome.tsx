@@ -1,8 +1,8 @@
+import { useArea } from '../../components/area/context.ts'
 import { titleClass } from '../../components/styles.ts'
-import { useAdmin } from './context.ts'
 
 function AdminHome() {
-  const { currentUser } = useAdmin()
+  const { currentUser } = useArea()
 
   return (
     <>

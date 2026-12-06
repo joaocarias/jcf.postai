@@ -1,5 +1,6 @@
+import { IconLogin2 } from '@tabler/icons-react'
 import { Link } from 'react-router'
-import { buttonClass, headerClass, logoClass } from './styles.ts'
+import { buttonClass, buttonIconClass, headerClass, logoClass } from './styles.ts'
 
 const links = [
   { to: '/#home', label: 'Home' },
@@ -25,6 +26,7 @@ function Header() {
         ))}
       </nav>
       <Link className={buttonClass('small')} to="/login">
+        <IconLogin2 className={buttonIconClass} aria-hidden="true" />
         Login
       </Link>
     </header>
