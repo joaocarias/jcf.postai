@@ -1,31 +1,16 @@
-import { useEffect, useState } from 'react'
-
-type Health = { api: string; database: string }
+import { Navigate, Route, Routes } from 'react-router'
+import Admin from './pages/Admin.tsx'
+import Landing from './pages/Landing.tsx'
+import Login from './pages/Login.tsx'
 
 function App() {
-  const [health, setHealth] = useState<Health | null>(null)
-  const [failed, setFailed] = useState(false)
-
-  useEffect(() => {
-    // 503 também traz o JSON de status, indicando falha no banco.
-    fetch('/api/health')
-      .then((response) => response.json() as Promise<Health>)
-      .then(setHealth)
-      .catch(() => setFailed(true))
-  }, [])
-
   return (
-    <main>
-      <h1>Post AI</h1>
-      {failed && <p>Não foi possível acessar a API.</p>}
-      {!failed && !health && <p>Verificando serviços…</p>}
-      {health && (
-        <ul>
-          <li>API: {health.api}</li>
-          <li>Banco: {health.database}</li>
-        </ul>
-      )}
-    </main>
+    <Routes>
+      <Route path="/" element={<Landing />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/admin" element={<Admin />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   )
 }
 

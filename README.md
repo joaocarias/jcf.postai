@@ -9,7 +9,7 @@ Post AI
 
 ## Executar
 
-Copie `.env.example` para `.env`, defina a senha do Postgres e rode:
+Copie `.env.example` para `.env`, defina a senha do Postgres, o e-mail e a senha do administrador e rode:
 
 ```
 docker compose up -d --build
@@ -19,6 +19,8 @@ Aplicação: http://localhost:8080. Status da API e do banco: http://localhost:8
 
 Swagger: http://localhost:8080/swagger (só com `ASPNETCORE_ENVIRONMENT=Development`, como no `.env.example`). Fora dos containers: http://localhost:5107/swagger.
 
+Admin: http://localhost:8080/login, com `ADMIN_EMAIL` e `ADMIN_PASSWORD`. Esse usuário é criado na primeira execução; mudar o `.env` depois não altera a senha dele.
+
 ## Desenvolvimento sem containers
 
 Suba só o banco com `docker compose up -d db` e informe a conexão ao backend uma única vez:
@@ -26,7 +28,16 @@ Suba só o banco com `docker compose up -d db` e informe a conexão ao backend u
 ```
 cd src/backend
 dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5433;Database=postai;Username=postai;Password=SUA_SENHA"
+dotnet user-secrets set "Admin:Email" "admin@postai.local"
+dotnet user-secrets set "Admin:Password" "SUA_SENHA_DE_ADMIN"
 dotnet run
 ```
 
 Em outro terminal, rode `npm install` e `npm run dev` em `src/frontend`.
+
+As migrations são aplicadas quando o backend inicia. Para criar uma nova, em `src/backend`:
+
+```
+dotnet tool restore
+dotnet ef migrations add NomeDaMudanca -o Data/Migrations
+```
