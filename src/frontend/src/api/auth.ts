@@ -1,4 +1,4 @@
-export type CurrentUser = { email: string }
+export type CurrentUser = { email: string; roles: string[] }
 
 export type LoginResult = 'ok' | 'invalid' | 'blocked'
 

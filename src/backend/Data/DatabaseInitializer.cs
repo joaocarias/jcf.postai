@@ -25,11 +25,23 @@ public static class DatabaseInitializer
             return;
         }
 
-        var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>();
-        var admin = new User { Email = User.NormalizeEmail(email) };
-        admin.PasswordHash = hasher.HashPassword(admin, password);
-        db.Users.Add(admin);
-        await db.SaveChangesAsync();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+        var admin = new User(email.Trim()) { EmailConfirmed = true };
+
+        // Transação: sem ela, uma falha no perfil deixaria um usuário sem acesso e impediria nova tentativa.
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        EnsureSucceeded(await users.CreateAsync(admin, password));
+        EnsureSucceeded(await users.AddToRoleAsync(admin, RoleNames.Admin));
+        await transaction.CommitAsync();
         app.Logger.LogInformation("Administrador inicial criado.");
+    }
+
+    private static void EnsureSucceeded(IdentityResult result)
+    {
+        if (!result.Succeeded)
+        {
+            var errors = string.Join(" ", result.Errors.Select(e => e.Description));
+            throw new InvalidOperationException($"Não foi possível criar o administrador inicial: {errors}");
+        }
     }
 }

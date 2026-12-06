@@ -1,11 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Jcf.PostAI.Api.Data;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 
 namespace Jcf.PostAI.Api.Auth;
 
@@ -13,7 +10,7 @@ public record LoginRequest(
     [Required, EmailAddress, MaxLength(254)] string Email,
     [Required, MaxLength(128)] string Password);
 
-public record CurrentUser(string Email);
+public record CurrentUser(string Email, IEnumerable<string> Roles);
 
 public static class AuthEndpoints
 {
@@ -25,43 +22,34 @@ public static class AuthEndpoints
 
         group.MapPost("/login", LoginAsync).RequireRateLimiting(LoginRateLimit);
 
-        group.MapPost("/logout", async (HttpContext http) =>
+        group.MapPost("/logout", async (SignInManager<User> signIn) =>
         {
-            await http.SignOutAsync();
+            await signIn.SignOutAsync();
             return TypedResults.NoContent();
         });
 
-        group.MapGet("/me", (ClaimsPrincipal user) => new CurrentUser(user.FindFirstValue(ClaimTypes.Email)!))
+        group.MapGet("/me", (ClaimsPrincipal user) => new CurrentUser(
+                user.FindFirstValue(ClaimTypes.Email)!,
+                user.FindAll(ClaimTypes.Role).Select(role => role.Value)))
             .RequireAuthorization();
     }
 
     private static async Task<Results<Ok<CurrentUser>, UnauthorizedHttpResult>> LoginAsync(
         LoginRequest request,
-        AppDbContext db,
-        IPasswordHasher<User> hasher,
-        HttpContext http,
-        CancellationToken ct)
+        UserManager<User> users,
+        SignInManager<User> signIn)
     {
-        var email = User.NormalizeEmail(request.Email);
-        var user = await db.Users.SingleOrDefaultAsync(u => u.Email == email, ct);
-        if (user is null)
+        var user = await users.FindByEmailAsync(request.Email.Trim());
+        if (user is null || await users.IsLockedOutAsync(user))
         {
-            // Gasta o mesmo tempo de uma verificação real, para não revelar quais e-mails existem.
-            hasher.HashPassword(new User { Email = email }, request.Password);
+            // Mesma resposta e mesmo tempo de uma senha errada, para não revelar quais e-mails existem.
+            users.PasswordHasher.HashPassword(new User(), request.Password);
             return TypedResults.Unauthorized();
         }
 
-        var result = hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
-        if (result == PasswordVerificationResult.Failed)
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        var identity = new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()), new Claim(ClaimTypes.Email, user.Email)],
-            CookieAuthenticationDefaults.AuthenticationScheme);
-        await http.SignInAsync(new ClaimsPrincipal(identity));
-
-        return TypedResults.Ok(new CurrentUser(user.Email));
+        var result = await signIn.PasswordSignInAsync(user, request.Password, isPersistent: false, lockoutOnFailure: true);
+        return result.Succeeded
+            ? TypedResults.Ok(new CurrentUser(user.Email!, await users.GetRolesAsync(user)))
+            : TypedResults.Unauthorized();
     }
 }

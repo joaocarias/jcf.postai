@@ -43,7 +43,8 @@ function Admin() {
         )}
       </header>
       <main className="px-gutter py-[clamp(2rem,5vw,4rem)]">
-        {user && (
+        {user && !user.roles.includes('Admin') && <p>Sua conta não tem acesso ao admin.</p>}
+        {user?.roles.includes('Admin') && (
           <>
             <h1 className={`${titleClass} mb-4 text-title`}>Admin</h1>
             <p>Você entrou. As ferramentas do painel vão aparecer aqui.</p>

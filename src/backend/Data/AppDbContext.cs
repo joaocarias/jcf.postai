@@ -1,21 +1,40 @@
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Jcf.PostAI.Api.Data;
 
-public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options), IDataProtectionKeyContext
+public class AppDbContext(DbContextOptions<AppDbContext> options)
+    : IdentityDbContext<User, IdentityRole<Guid>, Guid>(options), IDataProtectionKeyContext
 {
-    public DbSet<User> Users => Set<User>();
-
     // Chaves que cifram o cookie de login; no banco, as sessões sobrevivem à troca do container.
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        base.OnModelCreating(modelBuilder);
+
         modelBuilder.Entity<User>(user =>
         {
-            user.Property(u => u.Email).HasMaxLength(254);
-            user.HasIndex(u => u.Email).IsUnique();
+            user.ToTable("Users");
+            user.HasIndex(u => u.NormalizedEmail).HasDatabaseName("EmailIndex").IsUnique();
         });
+        modelBuilder.Entity<IdentityRole<Guid>>(role =>
+        {
+            role.ToTable("Roles");
+            role.HasData(new IdentityRole<Guid>
+            {
+                Id = new Guid("0193a000-0000-7000-8000-000000000001"),
+                Name = RoleNames.Admin,
+                NormalizedName = RoleNames.Admin.ToUpperInvariant(),
+                ConcurrencyStamp = "0193a000-0000-7000-8000-000000000001",
+            });
+        });
+        modelBuilder.Entity<IdentityUserRole<Guid>>().ToTable("UserRoles");
+        modelBuilder.Entity<IdentityUserClaim<Guid>>().ToTable("UserClaims");
+        modelBuilder.Entity<IdentityUserLogin<Guid>>().ToTable("UserLogins");
+        modelBuilder.Entity<IdentityUserToken<Guid>>().ToTable("UserTokens");
+        modelBuilder.Entity<IdentityRoleClaim<Guid>>().ToTable("RoleClaims");
     }
 }

@@ -19,7 +19,7 @@ const welcome: PosterLine[] = [
 ]
 
 const messages = {
-  invalid: 'E-mail ou senha incorretos.',
+  invalid: 'E-mail ou senha incorretos. Após 5 erros, a conta fica bloqueada por 5 minutos.',
   blocked: 'Muitas tentativas. Aguarde um minuto e tente de novo.',
   unavailable: 'Não foi possível conectar ao servidor. Tente de novo em instantes.',
 }
