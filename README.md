@@ -17,7 +17,7 @@ docker compose up -d --build
 
 Aplicação: http://localhost:8080. Status da API e do banco: http://localhost:8080/api/health.
 
-Swagger: http://localhost:8080/swagger (só com `ASPNETCORE_ENVIRONMENT=Development`, como no `.env.example`). Fora dos containers: http://localhost:5107/swagger.
+Swagger: http://localhost:8080/swagger (só com `ASPNETCORE_ENVIRONMENT=Development`, como no `.env.example`). Fora dos containers: http://localhost:5107/swagger. Para testar endpoints protegidos, clique em **Authorize** e informe o e-mail em `username` e a senha em `password`.
 
 Admin: http://localhost:8080/login, com `ADMIN_EMAIL` e `ADMIN_PASSWORD`. Esse usuário é criado na primeira execução; mudar o `.env` depois não altera a senha dele. A senha precisa ter pelo menos 12 caracteres.
 

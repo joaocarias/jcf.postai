@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using Jcf.PostAI.Api.Auth;
 using Jcf.PostAI.Api.Data;
+using Jcf.PostAI.Api.Swagger;
 using Jcf.PostAI.Api.Users;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -13,7 +14,6 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("ConnectionStrings:Default não configurada.");
 
-builder.Services.AddOpenApi();
 builder.Services.AddValidation();
 builder.Services.AddNpgsqlDataSource(connectionString);
 builder.Services.AddDbContext<AppDbContext>((services, options) =>
@@ -73,6 +73,11 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddSwaggerWithLogin();
+}
+
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -89,8 +94,7 @@ app.UseForwardedHeaders();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi("/swagger/{documentName}/swagger.json");
-    app.UseSwaggerUI(options => options.SwaggerEndpoint("/swagger/v1/swagger.json", "Post AI v1"));
+    app.MapSwaggerWithLogin();
 }
 
 app.UseRateLimiter();
