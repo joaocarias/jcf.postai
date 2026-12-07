@@ -1,5 +1,6 @@
 import { IconPhoto } from '@tabler/icons-react'
 import Avatar from '../../components/Avatar.tsx'
+import { linkHost } from './linkHost.ts'
 
 type Props = {
   imageUrl?: string
@@ -12,7 +13,7 @@ type Props = {
 
 /** Mostra o pin como ele aparece quando alguém o abre. */
 function PinPreview({ imageUrl, title, description, link, username, boardName }: Props) {
-  const host = URL.canParse(link) ? new URL(link).hostname.replace(/^www\./, '') : ''
+  const host = linkHost(link)
 
   return (
     <div className="w-full max-w-72 overflow-hidden rounded-4xl border border-line bg-page wrap-anywhere">

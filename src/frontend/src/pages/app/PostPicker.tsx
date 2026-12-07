@@ -62,6 +62,7 @@ function PostPicker({ posts, saved, repeats, value, error, onChange }: Props) {
                   {post?.isArchived
                     ? 'Arquivado: não é publicado'
                     : [
+                        network.id === 'pinterest' && post?.link === '' && 'Sem link',
                         state?.isNext && 'Próximo da fila',
                         !repeats &&
                           state?.isDone &&

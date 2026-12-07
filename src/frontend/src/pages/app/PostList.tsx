@@ -1,11 +1,12 @@
 import { IconPlus } from '@tabler/icons-react'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../../api/client.ts'
 import { createPost, listPosts, postImageUrl, type Post } from '../../api/posts.ts'
 import type { NetworkId } from '../../api/profiles.ts'
 import { ErrorMessage, SuccessMessage } from '../../components/Messages.tsx'
 import { buttonClass, buttonIconClass, pageTitleClass } from '../../components/styles.ts'
+import { linkHost } from './linkHost.ts'
 import { useNetwork } from './networks.ts'
 import { imageTypes, prepareImage } from './postImage.ts'
 
@@ -13,6 +14,7 @@ import { imageTypes, prepareImage } from './postImage.ts'
 function PostList() {
   const network = useNetwork()
   const isPin = network.id === 'pinterest'
+  const navigate = useNavigate()
   const message: string | undefined = useLocation().state?.message
   const fileInput = useRef<HTMLInputElement>(null)
   const [posts, setPosts] = useState<Post[]>()
@@ -30,11 +32,18 @@ function PostList() {
     const files = [...(event.target.files ?? [])]
     event.target.value = '' // permite escolher o mesmo arquivo de novo
     const problems: string[] = []
+    let createdId = ''
     setError('')
     for (const [index, file] of files.entries()) {
       setProgress(`Enviando ${index + 1} de ${files.length}…`)
-      const problem = await upload(network.id, file)
-      if (problem) problems.push(`${file.name}: ${problem}`)
+      const result = await upload(network.id, file)
+      if (result.problem) problems.push(`${file.name}: ${result.problem}`)
+      createdId = result.id ?? createdId
+    }
+    if (isPin && files.length === 1 && createdId) {
+      // Um pin só: abre direto a página em que se coloca o link.
+      navigate(`${network.libraryPath}/${createdId}`)
+      return
     }
     setProgress('')
     setError(problems.join(' '))
@@ -70,7 +79,7 @@ function PostList() {
       </div>
       <p className="mt-2 mb-6 text-muted">
         Imagens para usar nas campanhas. {network.imageHint}
-        {isPin && ' O nome do arquivo vira o título do pin: clique na imagem para trocar.'}
+        {isPin && ' O nome do arquivo vira o título do pin. Clique na imagem para trocar o título e colocar o link.'}
       </p>
 
       {message && <SuccessMessage>{message}</SuccessMessage>}
@@ -119,6 +128,13 @@ function PostList() {
                   ? post.currentCampaigns.join(', ')
                   : 'Fora de campanhas vigentes'}
               </span>
+              {isPin && (
+                <span
+                  className={`block truncate px-1 text-sm ${post.link ? 'text-muted' : 'font-semibold text-danger'}`}
+                >
+                  {post.link ? linkHost(post.link) : 'Sem link'}
+                </span>
+              )}
             </Link>
           </li>
         ))}
@@ -127,16 +143,19 @@ function PostList() {
   )
 }
 
-/** Retorna o problema do envio, se houver. O nome do arquivo vira o nome do story ou o título do pin. */
-async function upload(network: NetworkId, original: File) {
+/** Retorna o ID criado ou o problema do envio. O nome do arquivo vira o nome do story ou o título do pin. */
+async function upload(
+  network: NetworkId,
+  original: File,
+): Promise<{ id?: string; problem?: string }> {
   const { file, problem } = await prepareImage(original)
-  if (!file) return problem
+  if (!file) return { problem }
   try {
     const name = file.name.replace(/\.[^.]+$/, '').slice(0, 100) || 'Sem nome'
-    await createPost(network, name, file)
+    return { id: await createPost(network, name, file) }
   } catch (reason) {
     const problem = reason instanceof ApiError ? (reason.fields.image ?? reason.detail) : undefined
-    return problem ?? 'Não foi possível enviar. Tente de novo.'
+    return { problem: problem ?? 'Não foi possível enviar. Tente de novo.' }
   }
 }
 

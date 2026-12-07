@@ -9,34 +9,34 @@ type Props = {
   onChange: (value: PinDetails) => void
 }
 
-/** Textos opcionais de um pin, com os limites do Pinterest. */
+/** Link e textos opcionais de um pin, com os limites do Pinterest. */
 function PinDetailFields({ value, errors, disabled, onChange }: Props) {
   return (
     <>
-      <TextAreaField
-        label="Descrição (opcional)"
-        name="description"
-        rows={4}
-        maxLength={800}
-        hint="Aparece no pin e ajuda as pessoas a encontrá-lo na busca."
-        value={value.description}
-        error={errors.description}
-        disabled={disabled}
-        onChange={(event) => onChange({ ...value, description: event.target.value })}
-      />
       <Field
-        label="Link (opcional)"
+        label="Link de afiliado ou do produto (opcional)"
         name="link"
         type="url"
         inputMode="url"
         autoComplete="off"
         maxLength={2048}
         placeholder="https://"
-        hint="Página que abre quando alguém clica no pin."
+        hint="Cole o link gerado no programa de afiliados. É a página que abre quando alguém clica no pin."
         value={value.link}
         error={errors.link}
         disabled={disabled}
         onChange={(event) => onChange({ ...value, link: event.target.value })}
+      />
+      <TextAreaField
+        label="Descrição (opcional)"
+        name="description"
+        rows={4}
+        maxLength={800}
+        hint="Ajuda as pessoas a encontrar o pin na busca. Se o link for de afiliado, avise aqui, por exemplo com #publicidade."
+        value={value.description}
+        error={errors.description}
+        disabled={disabled}
+        onChange={(event) => onChange({ ...value, description: event.target.value })}
       />
       <Field
         label="Texto alternativo (opcional)"

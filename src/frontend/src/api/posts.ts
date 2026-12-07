@@ -24,11 +24,13 @@ export async function listPosts(network: NetworkId): Promise<Post[]> {
   return (await request(postsUrl(network))).json()
 }
 
-export async function createPost(network: NetworkId, name: string, image: File): Promise<void> {
+/** Retorna o ID criado. */
+export async function createPost(network: NetworkId, name: string, image: File): Promise<string> {
   const form = new FormData()
   form.append('name', name)
   form.append('image', image)
-  await request(postsUrl(network), 'POST', form)
+  const response = await request(postsUrl(network), 'POST', form)
+  return response.headers.get('Location')?.split('/').at(-1) ?? ''
 }
 
 export async function updatePost(

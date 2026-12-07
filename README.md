@@ -44,8 +44,8 @@ A Meta baixa a imagem do bucket por um link que vale 15 minutos, e o arquivo de 
 2. **Endereço de volta:** no app, em Redirect URIs, cadastre `http://localhost:8080/app/pinterest/conectar` ou, em um servidor, o mesmo caminho no seu domínio com https. Precisa ser idêntico a `PINTEREST_REDIRECT_URI`.
 3. **Servidor:** preencha `PINTEREST_APP_ID` e `PINTEREST_APP_SECRET` no `.env` e rode `docker compose up -d`. O armazenamento `STORAGE_*` é o mesmo dos stories.
 4. **Conexão:** em Pinterest > Perfil, cadastre a conta, clique em "Conectar com o Pinterest" e autorize.
-5. **Envio avulso:** em Pinterest > Post Pin, escolha a pasta, a imagem e os textos.
-6. **Envio automático:** em Pinterest > Pins, adicione as imagens, revise o título de cada uma (começa com o nome do arquivo) e, em Pinterest > Campanhas, crie e habilite uma campanha.
+5. **Envio avulso:** em Pinterest > Post Pin, escolha a pasta e a imagem e informe o link de afiliado e os textos.
+6. **Envio automático:** em Pinterest > Pins, adicione as imagens, coloque o link de afiliado e revise o título de cada uma (começa com o nome do arquivo) e, em Pinterest > Campanhas, crie e habilite uma campanha.
 
 Com o acesso Trial, os pins criados pelo app só aparecem para quem os criou. Para que todos vejam, peça o acesso Standard no site do Pinterest. O acesso à conta vale 30 dias e é renovado ao enviar um pin ou abrir as pastas, se tiver mais de 7 dias; depois de 60 dias sem uso, é preciso conectar de novo.
 
