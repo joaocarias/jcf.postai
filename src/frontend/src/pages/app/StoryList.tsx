@@ -5,7 +5,7 @@ import { ApiError } from '../../api/client.ts'
 import { createStory, listStories, storyImageUrl, type Story } from '../../api/stories.ts'
 import { ErrorMessage, SuccessMessage } from '../../components/Messages.tsx'
 import { buttonClass, buttonIconClass, pageTitleClass } from '../../components/styles.ts'
-import { storyImageHint, validateStoryImage } from './storyImage.ts'
+import { prepareStoryImage, storyImageHint, storyImageTypes } from './storyImage.ts'
 
 /** Stories que podem ser usados nas campanhas. */
 function StoryList() {
@@ -29,7 +29,7 @@ function StoryList() {
     setError('')
     for (const [index, file] of files.entries()) {
       setProgress(`Enviando ${index + 1} de ${files.length}…`)
-      const problem = validateStoryImage(file) ?? (await upload(file))
+      const problem = await upload(file)
       if (problem) problems.push(`${file.name}: ${problem}`)
     }
     setProgress('')
@@ -58,7 +58,7 @@ function StoryList() {
         <input
           ref={fileInput}
           type="file"
-          accept="image/jpeg"
+          accept={storyImageTypes}
           multiple
           hidden
           onChange={handleFiles}
@@ -112,7 +112,9 @@ function StoryList() {
 }
 
 /** Retorna o problema do envio, se houver. O nome do arquivo vira o nome do story. */
-async function upload(file: File) {
+async function upload(original: File) {
+  const { file, problem } = await prepareStoryImage(original)
+  if (!file) return problem
   try {
     await createStory(file.name.replace(/\.[^.]+$/, '').slice(0, 100) || 'Story', file)
   } catch (reason) {

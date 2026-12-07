@@ -1,5 +1,5 @@
 import { IconArchive, IconArchiveOff, IconCheck } from '@tabler/icons-react'
-import { useEffect, useState, type ChangeEvent, type SubmitEvent } from 'react'
+import { useEffect, useState, type SubmitEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError, type FieldErrors } from '../../api/client.ts'
 import {
@@ -19,8 +19,9 @@ import {
   pageTitleClass,
   secondaryButtonClass,
 } from '../../components/styles.ts'
-import { storyImageHint, validateStoryImage } from './storyImage.ts'
+import { storyImageHint, storyImageTypes } from './storyImage.ts'
 import StoryPreview from './StoryPreview.tsx'
+import { useStoryImage } from './useStoryImage.ts'
 
 const listPath = '/app/instagram/stories'
 
@@ -29,7 +30,7 @@ function StoryForm() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const [story, setStory] = useState<Story>()
-  const [image, setImage] = useState<{ file: File; url: string }>()
+  const { image, imageError, isPreparing, chooseImage, setImageError } = useStoryImage()
   const [errors, setErrors] = useState<FieldErrors>({})
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
@@ -45,16 +46,6 @@ function StoryForm() {
       .catch(() => setError('Não foi possível carregar o story.'))
   }, [id])
 
-  // Libera a prévia anterior ao trocar de imagem ou sair da página.
-  useEffect(() => () => void (image && URL.revokeObjectURL(image.url)), [image])
-
-  function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    const problem = file && validateStoryImage(file)
-    setErrors({ ...errors, image: problem })
-    setImage(file && !problem ? { file, url: URL.createObjectURL(file) } : undefined)
-  }
-
   async function run(action: () => Promise<void>, message: string) {
     setErrors({})
     setError('')
@@ -63,7 +54,10 @@ function StoryForm() {
       await action()
       navigate(listPath, { state: { message } })
     } catch (reason) {
-      if (reason instanceof ApiError) setErrors(reason.fields)
+      if (reason instanceof ApiError) {
+        setErrors(reason.fields)
+        setImageError(reason.fields.image)
+      }
       setError((reason instanceof ApiError && reason.detail) || 'Não foi possível salvar.')
       setPending(false)
     }
@@ -71,7 +65,7 @@ function StoryForm() {
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!story || errors.image) return
+    if (!story || imageError) return
     const name = String(new FormData(event.currentTarget).get('name'))
     void run(async () => {
       await updateStory(id, { name, isArchived: story.isArchived })
@@ -109,10 +103,11 @@ function StoryForm() {
               label="Trocar imagem (opcional)"
               name="image"
               type="file"
-              accept="image/jpeg"
+              accept={storyImageTypes}
               hint={storyImageHint}
-              error={errors.image}
-              onChange={handleImageChange}
+              error={imageError}
+              disabled={pending || isPreparing}
+              onChange={chooseImage}
             />
             {story.currentCampaigns.length > 0 && (
               <p>
@@ -121,7 +116,7 @@ function StoryForm() {
               </p>
             )}
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <button className={buttonClass()} type="submit" disabled={pending}>
+              <button className={buttonClass()} type="submit" disabled={pending || isPreparing}>
                 <IconCheck className={buttonIconClass} aria-hidden="true" />
                 Salvar alterações
               </button>

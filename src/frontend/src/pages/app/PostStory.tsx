@@ -6,8 +6,9 @@ import { listProfiles, publishStory, type InstagramProfile } from '../../api/ins
 import { Field, SelectField } from '../../components/Field.tsx'
 import { ErrorMessage, SuccessMessage } from '../../components/Messages.tsx'
 import { buttonClass, buttonIconClass, formClass, pageTitleClass } from '../../components/styles.ts'
-import { storyImageHint, validateStoryImage } from './storyImage.ts'
+import { storyImageHint, storyImageTypes } from './storyImage.ts'
 import StoryPreview from './StoryPreview.tsx'
+import { useStoryImage } from './useStoryImage.ts'
 
 /** Envia um story avulso, sem campanha. */
 function PostStory() {
@@ -15,8 +16,7 @@ function PostStory() {
   const [searchParams] = useSearchParams()
   // A home abre esta página com o perfil já escolhido.
   const [selectedId, setSelectedId] = useState(searchParams.get('perfil') ?? '')
-  const [image, setImage] = useState<{ file: File; url: string }>()
-  const [imageError, setImageError] = useState<string>()
+  const { image, imageError, isPreparing, chooseImage, setImageError, clearImage } = useStoryImage()
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [pending, setPending] = useState(false)
@@ -28,20 +28,14 @@ function PostStory() {
       .catch(() => setError('Não foi possível carregar os perfis. Recarregue a página.'))
   }, [])
 
-  // Libera a prévia anterior ao trocar de imagem ou sair da página.
-  useEffect(() => () => void (image && URL.revokeObjectURL(image.url)), [image])
-
   const connected = profiles?.filter((profile) => profile.isConnected) ?? []
   const profile =
     connected.length === 1 ? connected[0] : connected.find(({ id }) => id === selectedId)
 
   function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    const problem = file && validateStoryImage(file)
     setError('')
     setMessage('')
-    setImageError(problem)
-    setImage(file && !problem ? { file, url: URL.createObjectURL(file) } : undefined)
+    void chooseImage(event)
   }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -54,7 +48,7 @@ function PostStory() {
     try {
       await publishStory(profile.id, image.file)
       setMessage(`Story publicado em @${profile.username}.`)
-      setImage(undefined)
+      clearImage()
       setSentCount((count) => count + 1)
     } catch (reason) {
       if (reason instanceof ApiError && reason.fields.image) setImageError(reason.fields.image)
@@ -114,15 +108,15 @@ function PostStory() {
               label="Imagem"
               name="image"
               type="file"
-              accept="image/jpeg"
+              accept={storyImageTypes}
               hint={storyImageHint}
               error={imageError}
-              disabled={pending}
+              disabled={pending || isPreparing}
               onChange={handleImageChange}
               required
             />
             <p>O story é publicado na hora e some em 24 horas.</p>
-            <button className={buttonClass()} type="submit" disabled={pending}>
+            <button className={buttonClass()} type="submit" disabled={pending || isPreparing}>
               <IconSend className={buttonIconClass} aria-hidden="true" />
               {pending ? 'Publicando…' : 'Publicar story'}
             </button>
