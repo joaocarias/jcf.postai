@@ -2,11 +2,20 @@ import { IconChevronDown, IconLogout, IconMoon, IconSun, type Icon } from '@tabl
 import { useId, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import type { CurrentUser } from '../../api/auth.ts'
+import NetworkBadge from '../NetworkBadge.tsx'
 import { logoClass } from '../styles.ts'
 import type { Theme } from './useTheme.ts'
 
 export type MenuLink = { label: string; icon: Icon; to: string }
-export type MenuGroup = { label: string; icon: Icon; children: MenuLink[] }
+export type MenuGroup = {
+  label: string
+  icon: Icon
+  /** Põe o ícone em um círculo com esta cor. */
+  badgeClass?: string
+  /** Começo do endereço das páginas do grupo. */
+  path: string
+  children: MenuLink[]
+}
 
 export type AreaMenu = {
   /** Nome da área, usado no título da aba e por leitores de tela. */
@@ -16,7 +25,11 @@ export type AreaMenu = {
 }
 
 const itemClass =
-  'flex w-full items-center gap-4 rounded-lg px-3 py-3 text-left hover:bg-fill/70'
+  'flex w-full items-center gap-4 rounded-full px-4 py-3 text-left hover:bg-fill/70'
+
+function isInside(group: MenuGroup, pathname: string) {
+  return pathname.startsWith(`${group.path}/`)
+}
 
 function MenuItem({ item, end }: { item: MenuLink; end?: boolean }) {
   return (
@@ -40,7 +53,7 @@ function MenuSection({ group }: { group: MenuGroup }) {
   const submenuId = useId()
   // Até a pessoa abrir ou fechar, o grupo acompanha a página atual.
   const [toggled, setToggled] = useState<boolean>()
-  const open = toggled ?? group.children.some(({ to }) => pathname.startsWith(to))
+  const open = toggled ?? isInside(group, pathname)
 
   return (
     <li>
@@ -51,7 +64,13 @@ function MenuSection({ group }: { group: MenuGroup }) {
         aria-controls={submenuId}
         onClick={() => setToggled(!open)}
       >
-        <group.icon className="size-6 flex-none" stroke={1.75} aria-hidden="true" />
+        {group.badgeClass ? (
+          <span className="-mx-1">
+            <NetworkBadge icon={group.icon} className={group.badgeClass} />
+          </span>
+        ) : (
+          <group.icon className="size-6 flex-none" stroke={1.75} aria-hidden="true" />
+        )}
         {group.label}
         <IconChevronDown
           className={`ml-auto size-5 flex-none transition-[rotate] motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
@@ -79,7 +98,15 @@ type Props = {
 
 /** Menu lateral no computador; no celular, barra no topo e atalhos fixos embaixo. */
 function Sidebar({ menu, user, theme, onToggleTheme, onLogout }: Props) {
-  const shortcuts = [menu.home, ...menu.groups.flatMap((group) => group.children)]
+  const { pathname } = useLocation()
+  const current =
+    menu.groups.length === 1 ? menu.groups[0] : menu.groups.find((group) => isInside(group, pathname))
+  // A barra do celular não comporta todos os grupos: mostra o aberto ou, na home, a entrada de cada um.
+  const shortcuts = [
+    menu.home,
+    ...(current?.children ??
+      menu.groups.map(({ label, icon, children }) => ({ label, icon, to: children[0].to }))),
+  ]
   const ThemeIcon = theme === 'dark' ? IconSun : IconMoon
   const themeLabel = theme === 'dark' ? 'Modo claro' : 'Modo escuro'
 
@@ -89,7 +116,24 @@ function Sidebar({ menu, user, theme, onToggleTheme, onLogout }: Props) {
         <Link className={logoClass} to={menu.home.to}>
           Post AI
         </Link>
-        <div className="flex">
+        <div className="flex items-center">
+          {menu.groups.length > 1 &&
+            menu.groups.map((group) => (
+              <Link
+                key={group.path}
+                className="rounded-full p-2"
+                to={group.children[0].to}
+                aria-label={group.label}
+                aria-current={group === current ? 'true' : undefined}
+              >
+                <NetworkBadge
+                  icon={group.icon}
+                  className={
+                    group === current ? (group.badgeClass ?? '') : 'bg-fill text-ink!'
+                  }
+                />
+              </Link>
+            ))}
           <button
             className="cursor-pointer p-3"
             type="button"

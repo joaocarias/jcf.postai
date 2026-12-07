@@ -28,6 +28,14 @@ namespace Jcf.PostAI.Core.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("BoardId")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("BoardName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -54,6 +62,9 @@ namespace Jcf.PostAI.Core.Data.Migrations
                     b.Property<Guid>("ProfileId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("RepeatsPosts")
+                        .HasColumnType("boolean");
+
                     b.Property<DateOnly>("StartDate")
                         .HasColumnType("date");
 
@@ -74,13 +85,16 @@ namespace Jcf.PostAI.Core.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Jcf.PostAI.Core.Data.CampaignStory", b =>
+            modelBuilder.Entity("Jcf.PostAI.Core.Data.CampaignPost", b =>
                 {
                     b.Property<Guid>("CampaignId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("StoryId")
+                    b.Property<Guid>("PostId")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("IsDone")
+                        .HasColumnType("boolean");
 
                     b.Property<DateTime?>("LastPublishedAt")
                         .HasColumnType("timestamp with time zone");
@@ -88,56 +102,63 @@ namespace Jcf.PostAI.Core.Data.Migrations
                     b.Property<int>("Position")
                         .HasColumnType("integer");
 
-                    b.HasKey("CampaignId", "StoryId");
+                    b.HasKey("CampaignId", "PostId");
 
-                    b.HasIndex("StoryId");
+                    b.HasIndex("PostId");
 
-                    b.ToTable("CampaignStories");
+                    b.ToTable("CampaignPosts");
                 });
 
-            modelBuilder.Entity("Jcf.PostAI.Core.Data.InstagramProfile", b =>
+            modelBuilder.Entity("Jcf.PostAI.Core.Data.Post", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<string>("AltText")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Description")
                         .IsRequired()
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)");
+                        .HasMaxLength(800)
+                        .HasColumnType("character varying(800)");
 
-                    b.Property<byte[]>("EncryptedToken")
-                        .HasColumnType("bytea");
+                    b.Property<string>("ImageKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
-                    b.Property<string>("InstagramUserId")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Link")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<DateTime?>("TokenUpdatedAt")
-                        .HasColumnType("timestamp with time zone");
+                    b.Property<string>("Network")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
-                    b.Property<string>("Username")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId", "Username")
-                        .IsUnique();
+                    b.HasIndex("UserId");
 
-                    b.ToTable("InstagramProfiles");
+                    b.ToTable("Posts");
                 });
 
             modelBuilder.Entity("Jcf.PostAI.Core.Data.Publication", b =>
@@ -157,11 +178,22 @@ namespace Jcf.PostAI.Core.Data.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<DateTime?>("FinishedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime?>("PlannedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("PostId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PostName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<Guid>("ProfileId")
                         .HasColumnType("uuid");
@@ -174,18 +206,11 @@ namespace Jcf.PostAI.Core.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
-                    b.Property<Guid?>("StoryId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("StoryName")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
                     b.HasKey("Id");
 
                     b.HasIndex("CampaignId");
 
-                    b.HasIndex("StoryId");
+                    b.HasIndex("PostId");
 
                     b.HasIndex("ProfileId", "PlannedAt")
                         .IsUnique();
@@ -215,36 +240,57 @@ namespace Jcf.PostAI.Core.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Jcf.PostAI.Core.Data.Story", b =>
+            modelBuilder.Entity("Jcf.PostAI.Core.Data.SocialProfile", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AccountId")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("ImageKey")
+                    b.Property<string>("Description")
                         .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
 
-                    b.Property<bool>("IsArchived")
-                        .HasColumnType("boolean");
+                    b.Property<byte[]>("EncryptedRefreshToken")
+                        .HasColumnType("bytea");
+
+                    b.Property<byte[]>("EncryptedToken")
+                        .HasColumnType("bytea");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("Network")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("TokenUpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "Network", "Username")
+                        .IsUnique();
 
-                    b.ToTable("Stories");
+                    b.ToTable("SocialProfiles");
                 });
 
             modelBuilder.Entity("Jcf.PostAI.Core.Data.User", b =>
@@ -481,7 +527,7 @@ namespace Jcf.PostAI.Core.Data.Migrations
 
             modelBuilder.Entity("Jcf.PostAI.Core.Data.Campaign", b =>
                 {
-                    b.HasOne("Jcf.PostAI.Core.Data.InstagramProfile", "Profile")
+                    b.HasOne("Jcf.PostAI.Core.Data.SocialProfile", "Profile")
                         .WithMany()
                         .HasForeignKey("ProfileId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -490,24 +536,24 @@ namespace Jcf.PostAI.Core.Data.Migrations
                     b.Navigation("Profile");
                 });
 
-            modelBuilder.Entity("Jcf.PostAI.Core.Data.CampaignStory", b =>
+            modelBuilder.Entity("Jcf.PostAI.Core.Data.CampaignPost", b =>
                 {
                     b.HasOne("Jcf.PostAI.Core.Data.Campaign", null)
-                        .WithMany("Stories")
+                        .WithMany("Posts")
                         .HasForeignKey("CampaignId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Jcf.PostAI.Core.Data.Story", "Story")
+                    b.HasOne("Jcf.PostAI.Core.Data.Post", "Post")
                         .WithMany()
-                        .HasForeignKey("StoryId")
+                        .HasForeignKey("PostId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Story");
+                    b.Navigation("Post");
                 });
 
-            modelBuilder.Entity("Jcf.PostAI.Core.Data.InstagramProfile", b =>
+            modelBuilder.Entity("Jcf.PostAI.Core.Data.Post", b =>
                 {
                     b.HasOne("Jcf.PostAI.Core.Data.User", null)
                         .WithMany()
@@ -523,21 +569,21 @@ namespace Jcf.PostAI.Core.Data.Migrations
                         .HasForeignKey("CampaignId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("Jcf.PostAI.Core.Data.InstagramProfile", "Profile")
+                    b.HasOne("Jcf.PostAI.Core.Data.Post", null)
+                        .WithMany()
+                        .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Jcf.PostAI.Core.Data.SocialProfile", "Profile")
                         .WithMany()
                         .HasForeignKey("ProfileId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Jcf.PostAI.Core.Data.Story", null)
-                        .WithMany()
-                        .HasForeignKey("StoryId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
                     b.Navigation("Profile");
                 });
 
-            modelBuilder.Entity("Jcf.PostAI.Core.Data.Story", b =>
+            modelBuilder.Entity("Jcf.PostAI.Core.Data.SocialProfile", b =>
                 {
                     b.HasOne("Jcf.PostAI.Core.Data.User", null)
                         .WithMany()
@@ -599,7 +645,7 @@ namespace Jcf.PostAI.Core.Data.Migrations
 
             modelBuilder.Entity("Jcf.PostAI.Core.Data.Campaign", b =>
                 {
-                    b.Navigation("Stories");
+                    b.Navigation("Posts");
                 });
 #pragma warning restore 612, 618
         }

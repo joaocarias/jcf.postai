@@ -1,5 +1,8 @@
+import type { NetworkId } from '../api/profiles.ts'
+
 type Props = {
   username: string
+  network: NetworkId
   /** O anel colorido, como o de um story novo, indica que a conta pode publicar. */
   isConnected: boolean
   size?: keyof typeof sizes
@@ -11,10 +14,12 @@ const sizes = {
   large: { ring: 'size-20 p-[3px]', inner: 'border-3 text-3xl' },
 }
 
-function Avatar({ username, isConnected, size = 'normal' }: Props) {
+const rings: Record<NetworkId, string> = { instagram: 'bg-story', pinterest: 'bg-pin' }
+
+function Avatar({ username, network, isConnected, size = 'normal' }: Props) {
   return (
     <span
-      className={`block flex-none rounded-full ${isConnected ? 'bg-story' : 'bg-line'} ${sizes[size].ring}`}
+      className={`block flex-none rounded-full ${isConnected ? rings[network] : 'bg-line'} ${sizes[size].ring}`}
       aria-hidden="true"
     >
       <span

@@ -10,8 +10,9 @@ import {
   type CampaignInput,
 } from '../../api/campaigns.ts'
 import { ApiError, type FieldErrors } from '../../api/client.ts'
-import { listProfiles, type InstagramProfile } from '../../api/instagramProfiles.ts'
-import { listStories, type Story } from '../../api/stories.ts'
+import type { Board } from '../../api/pinterest.ts'
+import { listPosts, type Post } from '../../api/posts.ts'
+import { listProfiles, type Profile } from '../../api/profiles.ts'
 import ConfirmDialog from '../../components/ConfirmDialog.tsx'
 import DeleteAction from '../../components/DeleteAction.tsx'
 import { Field, SelectField } from '../../components/Field.tsx'
@@ -23,32 +24,50 @@ import {
   pageTitleClass,
   secondaryButtonClass,
 } from '../../components/styles.ts'
+import BoardSelect from './BoardSelect.tsx'
+import { useNetwork } from './networks.ts'
+import PostPicker from './PostPicker.tsx'
 import { storeToday } from './storeTime.ts'
-import StoryPicker from './StoryPicker.tsx'
 
-const listPath = '/app/instagram/campanhas'
 const intervals = Array.from({ length: 10 }, (_, index) => index + 1)
 
-type Data = { profiles: InstagramProfile[]; stories: Story[]; campaign?: Campaign }
+type Data = { profiles: Profile[]; posts: Post[]; campaign?: Campaign }
 
 /** Cria uma campanha, do zero ou copiando a de ?copiar=id, ou edita a da rota. */
 function CampaignForm() {
+  const network = useNetwork()
+  const isPin = network.id === 'pinterest'
+  const listPath = `${network.path}/campanhas`
   const { id } = useParams()
   const copiedId = useSearchParams()[0].get('copiar')
   const sourceId = id ?? copiedId
   const navigate = useNavigate()
   const [data, setData] = useState<Data>()
-  const [storyIds, setStoryIds] = useState<string[]>([])
+  const [profileId, setProfileId] = useState('')
+  const [board, setBoard] = useState<Board>()
+  // Um pin é permanente: repetir a lista criaria pins iguais na conta.
+  const [repeatsPosts, setRepeatsPosts] = useState(!isPin)
+  const [postIds, setPostIds] = useState<string[]>([])
   const [errors, setErrors] = useState<FieldErrors>({})
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const [replacement, setReplacement] = useState<{ message: string; input: CampaignInput }>()
 
   useEffect(() => {
-    Promise.all([listProfiles(), listStories(), sourceId ? getCampaign(sourceId) : undefined])
-      .then(([profiles, stories, campaign]) => {
-        setData({ profiles, stories, campaign })
-        setStoryIds(campaign?.stories.map((story) => story.id) ?? [])
+    Promise.all([
+      listProfiles(network.id),
+      listPosts(network.id),
+      sourceId ? getCampaign(network.id, sourceId) : undefined,
+    ])
+      .then(([profiles, posts, campaign]) => {
+        setData({ profiles, posts, campaign })
+        setProfileId(campaign?.profileId ?? profiles[0]?.id ?? '')
+        if (!campaign) return
+        setPostIds(campaign.posts.map((post) => post.id))
+        setRepeatsPosts(campaign.repeatsPosts)
+        if (campaign.boardId) {
+          setBoard({ id: campaign.boardId, name: campaign.boardName ?? 'Pasta escolhida' })
+        }
       })
       .catch((reason) =>
         setError(
@@ -57,7 +76,7 @@ function CampaignForm() {
             : 'Não foi possível carregar a campanha. Recarregue a página.',
         ),
       )
-  }, [sourceId])
+  }, [network.id, sourceId])
 
   async function save(input: CampaignInput, confirmReplace: boolean) {
     setReplacement(undefined)
@@ -65,8 +84,8 @@ function CampaignForm() {
     setError('')
     setPending(true)
     try {
-      if (id) await updateCampaign(id, input, confirmReplace)
-      else await createCampaign(input, confirmReplace)
+      if (id) await updateCampaign(network.id, id, input, confirmReplace)
+      else await createCampaign(network.id, input, confirmReplace)
       navigate(listPath, { state: { message: id ? 'Alterações salvas.' : 'Campanha criada.' } })
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 409 && reason.detail) {
@@ -87,8 +106,7 @@ function CampaignForm() {
     const text = (name: string) => String(form.get(name))
     void save(
       {
-        // Na edição, o perfil não muda e o campo fica desabilitado.
-        profileId: id ? (data?.campaign?.profileId ?? '') : text('profileId'),
+        profileId,
         name: text('name'),
         startDate: text('startDate'),
         endDate: text('endDate'),
@@ -96,7 +114,10 @@ function CampaignForm() {
         endTime: `${text('endTime').slice(0, 5)}:00`,
         intervalHours: Number(text('intervalHours')),
         isEnabled: form.has('isEnabled'),
-        storyIds,
+        boardId: board?.id ?? '',
+        boardName: board?.name ?? '',
+        repeatsPosts,
+        postIds,
       },
       false,
     )
@@ -107,7 +128,7 @@ function CampaignForm() {
     setError('')
     setPending(true)
     try {
-      await deleteCampaign(id)
+      await deleteCampaign(network.id, id)
       navigate(listPath, { state: { message: 'Campanha excluída.' } })
     } catch {
       setError('Não foi possível excluir. Tente de novo.')
@@ -126,8 +147,8 @@ function CampaignForm() {
       {data?.profiles.length === 0 && (
         <p>
           Cadastre um{' '}
-          <Link className="font-semibold underline underline-offset-4" to="/app/instagram/perfil/novo">
-            perfil do Instagram
+          <Link className="font-semibold underline underline-offset-4" to={`${network.path}/perfil/novo`}>
+            perfil do {network.name}
           </Link>{' '}
           antes de criar uma campanha.
         </p>
@@ -138,18 +159,31 @@ function CampaignForm() {
           <SelectField
             label="Perfil"
             name="profileId"
-            defaultValue={campaign?.profileId}
-            disabled={id !== undefined}
+            value={profileId}
+            disabled={id !== undefined} // a campanha não muda de perfil
+            onChange={(event) => {
+              setProfileId(event.target.value)
+              setBoard(undefined)
+            }}
             error={errors.profileId}
             required
           >
             {data.profiles.map((profile) => (
               <option key={profile.id} value={profile.id}>
                 @{profile.username}
-                {!profile.isConnected && ' (falta o token)'}
+                {!profile.isConnected && ' (falta conectar)'}
               </option>
             ))}
           </SelectField>
+          {isPin && (
+            <BoardSelect
+              key={profileId}
+              profileId={profileId}
+              value={board}
+              error={errors.boardId}
+              onChange={setBoard}
+            />
+          )}
           <Field
             label="Nome"
             name="name"
@@ -194,10 +228,10 @@ function CampaignForm() {
             />
           </div>
           <SelectField
-            label="Intervalo entre os stories"
+            label={`Intervalo entre os ${network.posts}`}
             name="intervalHours"
             defaultValue={campaign?.intervalHours ?? 2}
-            hint="Horários de Fortaleza. O primeiro story do dia sai no horário de início."
+            hint={`Horários de Fortaleza. O primeiro ${network.post} do dia sai no horário de início.`}
             error={errors.intervalHours}
           >
             {intervals.map((hours) => (
@@ -206,13 +240,32 @@ function CampaignForm() {
               </option>
             ))}
           </SelectField>
-          <StoryPicker
-            stories={data.stories}
-            saved={id ? (campaign?.stories ?? []) : []}
-            value={storyIds}
-            error={errors.storyIds}
-            onChange={setStoryIds}
+          <PostPicker
+            posts={data.posts}
+            saved={id ? (campaign?.posts ?? []) : []}
+            repeats={repeatsPosts}
+            value={postIds}
+            error={errors.postIds}
+            onChange={setPostIds}
           />
+          {isPin && (
+            <div>
+              <label className="flex cursor-pointer items-center gap-3 font-semibold">
+                <input
+                  className="size-5 accent-brand"
+                  type="checkbox"
+                  checked={repeatsPosts}
+                  aria-describedby="repeats-hint"
+                  onChange={(event) => setRepeatsPosts(event.target.checked)}
+                />
+                Recomeçar a lista depois do último pin
+              </label>
+              <p id="repeats-hint" className="mt-[0.4rem] text-sm text-muted">
+                Os pins não somem como os stories. Repetir cria pins iguais na conta, e o Pinterest
+                pode tratar isso como spam.
+              </p>
+            </div>
+          )}
           <div>
             <label className="flex cursor-pointer items-center gap-3 font-semibold">
               <input
@@ -225,7 +278,7 @@ function CampaignForm() {
               Campanha habilitada
             </label>
             <p id="is-enabled-hint" className="mt-[0.4rem] text-sm text-muted">
-              Habilitada e dentro do período, ela publica sozinha no Instagram.
+              Habilitada e dentro do período, ela publica sozinha no {network.name}.
             </p>
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -252,7 +305,7 @@ function CampaignForm() {
         <DeleteAction
           label="Excluir campanha"
           name={campaign.name}
-          consequence="A campanha não pode ser recuperada. Os stories e o histórico de envios continuam guardados."
+          consequence={`A campanha não pode ser recuperada. Os ${network.posts} e o histórico de envios continuam guardados.`}
           disabled={pending}
           onConfirm={handleDelete}
         />

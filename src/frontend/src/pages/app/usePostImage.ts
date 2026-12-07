@@ -1,8 +1,8 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
-import { prepareStoryImage } from './storyImage.ts'
+import { prepareImage } from './postImage.ts'
 
 /** Imagem escolhida em um campo de arquivo, pronta para enviar e com endereço para a prévia. */
-export function useStoryImage() {
+export function usePostImage() {
   const [image, setImage] = useState<{ file: File; url: string }>()
   const [imageError, setImageError] = useState<string>()
   const [isPreparing, setIsPreparing] = useState(false)
@@ -16,7 +16,7 @@ export function useStoryImage() {
     setImageError(undefined)
     if (!original) return
     setIsPreparing(true)
-    const { file, problem } = await prepareStoryImage(original)
+    const { file, problem } = await prepareImage(original)
     setImageError(problem)
     setImage(file && { file, url: URL.createObjectURL(file) })
     setIsPreparing(false)

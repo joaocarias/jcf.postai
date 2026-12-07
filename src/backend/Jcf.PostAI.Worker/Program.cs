@@ -1,5 +1,5 @@
 using Jcf.PostAI.Core;
-using Jcf.PostAI.Core.Instagram;
+using Jcf.PostAI.Core.Publishing;
 using Jcf.PostAI.Worker;
 
 var builder = Host.CreateApplicationBuilder(args);

@@ -1,20 +1,11 @@
 using System.Net.Http.Headers;
 using System.Text.Json;
+using Jcf.PostAI.Core.Publishing;
 using Microsoft.Extensions.Configuration;
 
 namespace Jcf.PostAI.Core.Instagram;
 
 public record InstagramAccount(string Id, string Username);
-
-/// <param name="message">Texto que pode ser mostrado a quem usa o sistema.</param>
-/// <param name="isUnconfirmed">O story pode ter sido publicado mesmo com a falha.</param>
-public class InstagramException(string message, bool isInvalidToken = false, bool isUnconfirmed = false, Exception? inner = null)
-    : Exception(message, inner)
-{
-    public bool IsInvalidToken { get; } = isInvalidToken;
-
-    public bool IsUnconfirmed { get; } = isUnconfirmed;
-}
 
 /// <summary>
 /// API do Instagram com login unificado ou com login do Instagram. Cada login tem o seu token e o seu endereço:
@@ -43,7 +34,7 @@ public class InstagramClient(HttpClient http, IConfiguration configuration)
             var assigned = await SendAsync(HttpMethod.Get, $"{Version}/me/assigned_instagram_accounts?fields=id,username&limit=100", token);
             return assigned.TryGetProperty("data", out var accounts) && accounts.ValueKind == JsonValueKind.Array
                 ? [.. accounts.EnumerateArray().Select(a => new InstagramAccount(GetText(a, "id"), GetText(a, "username")))]
-                : throw new InstagramException("O Instagram respondeu de um jeito inesperado.");
+                : throw new SocialException("O Instagram respondeu de um jeito inesperado.");
         }
 
         var json = await SendAsync(HttpMethod.Get, $"{Version}/me?fields=user_id,username", token);
@@ -72,7 +63,7 @@ public class InstagramClient(HttpClient http, IConfiguration configuration)
         if (!json.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array || data.GetArrayLength() == 0
             || !int.TryParse(FindText(data[0], "quota_usage"), out var used))
         {
-            throw new InstagramException("O Instagram respondeu de um jeito inesperado.");
+            throw new SocialException("O Instagram respondeu de um jeito inesperado.");
         }
         var hasTotal = data[0].TryGetProperty("config", out var config) & int.TryParse(FindText(config, "quota_total"), out var total);
         return used >= (hasTotal ? total : DefaultLimit);
@@ -111,11 +102,11 @@ public class InstagramClient(HttpClient http, IConfiguration configuration)
                 case "FINISHED":
                     return;
                 case "ERROR" or "EXPIRED":
-                    throw new InstagramException("O Instagram não conseguiu processar a imagem.");
+                    throw new SocialException("O Instagram não conseguiu processar a imagem.");
             }
             await Task.Delay(StatusInterval);
         }
-        throw new InstagramException("O Instagram demorou demais para processar a imagem. O story não foi publicado.");
+        throw new SocialException("O Instagram demorou demais para processar a imagem. O story não foi publicado.");
     }
 
     private async Task<JsonElement> SendAsync(
@@ -147,7 +138,7 @@ public class InstagramClient(HttpClient http, IConfiguration configuration)
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
             // Sem resposta clara ao pedido de publicar, não dá para saber se o story saiu.
-            throw new InstagramException(
+            throw new SocialException(
                 isPublishing
                     ? "O Instagram não confirmou a publicação. Confira na conta se o story apareceu antes de enviar de novo."
                     : "Não foi possível falar com o Instagram. Tente de novo em instantes.",
@@ -164,22 +155,22 @@ public class InstagramClient(HttpClient http, IConfiguration configuration)
         }
     }
 
-    private static InstagramException ToException(JsonElement json)
+    private static SocialException ToException(JsonElement json)
     {
         if (json.ValueKind != JsonValueKind.Object || !json.TryGetProperty("error", out var error) || error.ValueKind != JsonValueKind.Object)
         {
-            return new InstagramException("O Instagram recusou o pedido sem informar o motivo.");
+            return new SocialException("O Instagram recusou o pedido sem informar o motivo.");
         }
         if (error.TryGetProperty("code", out var code) && code.ValueKind == JsonValueKind.Number && code.GetInt32() == InvalidTokenCode)
         {
-            return new InstagramException("O token do Instagram é inválido ou venceu. Gere um novo e conecte a conta outra vez.", isInvalidToken: true);
+            return new SocialException("O token do Instagram é inválido ou venceu. Gere um novo e conecte a conta outra vez.", isInvalidToken: true);
         }
         var reason = FindText(error, "error_user_msg") ?? FindText(error, "message") ?? "motivo não informado";
-        return new InstagramException($"O Instagram recusou o pedido: {reason}");
+        return new SocialException($"O Instagram recusou o pedido: {reason}");
     }
 
     private static string GetText(JsonElement json, string name) =>
-        FindText(json, name) ?? throw new InstagramException("O Instagram respondeu de um jeito inesperado.");
+        FindText(json, name) ?? throw new SocialException("O Instagram respondeu de um jeito inesperado.");
 
     private static string? FindText(JsonElement json, string name) =>
         json.ValueKind == JsonValueKind.Object && json.TryGetProperty(name, out var value) && value.ValueKind is JsonValueKind.String or JsonValueKind.Number

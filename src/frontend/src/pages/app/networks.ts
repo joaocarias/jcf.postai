@@ -1,0 +1,62 @@
+import { IconBrandInstagram, IconBrandPinterest, type Icon } from '@tabler/icons-react'
+import { createContext, useContext } from 'react'
+import type { NetworkId } from '../../api/profiles.ts'
+
+/** O que muda de uma rede para outra nas telas, que são as mesmas para as duas. */
+export type Network = {
+  id: NetworkId
+  name: string
+  icon: Icon
+  /** Fundo do símbolo da rede; contrasta com branco. */
+  badgeClass: string
+  path: string
+  post: string
+  posts: string
+  sendTitle: string
+  sendPath: string
+  libraryTitle: string
+  libraryPath: string
+  imageHint: string
+}
+
+const imageHint = (size: string) =>
+  `JPEG ou PNG de até 8 MB. O formato ideal é vertical, ${size}. O PNG vira JPEG, e as partes transparentes ficam brancas.`
+
+export const instagram: Network = {
+  id: 'instagram',
+  name: 'Instagram',
+  icon: IconBrandInstagram,
+  badgeClass: 'bg-story-deep',
+  path: '/app/instagram',
+  post: 'story',
+  posts: 'stories',
+  sendTitle: 'Post Story',
+  sendPath: '/app/instagram/post-story',
+  libraryTitle: 'Stories',
+  libraryPath: '/app/instagram/stories',
+  imageHint: imageHint('1080 × 1920'),
+}
+
+export const pinterest: Network = {
+  id: 'pinterest',
+  name: 'Pinterest',
+  icon: IconBrandPinterest,
+  badgeClass: 'bg-pin',
+  path: '/app/pinterest',
+  post: 'pin',
+  posts: 'pins',
+  sendTitle: 'Post Pin',
+  sendPath: '/app/pinterest/post-pin',
+  libraryTitle: 'Pins',
+  libraryPath: '/app/pinterest/pins',
+  imageHint: imageHint('1000 × 1500'),
+}
+
+export const networks = [instagram, pinterest]
+
+export const NetworkContext = createContext(instagram)
+
+/** Rede da página aberta. */
+export function useNetwork() {
+  return useContext(NetworkContext)
+}

@@ -2,6 +2,7 @@ import {
   IconAlertCircle,
   IconCircleCheck,
   IconClock,
+  IconExternalLink,
   IconHelpCircle,
   IconRefresh,
   type Icon,
@@ -14,7 +15,13 @@ import {
   type PublicationStatus,
 } from '../../api/publications.ts'
 import { ErrorMessage } from '../../components/Messages.tsx'
-import { buttonIconClass, pageTitleClass, secondaryButtonClass } from '../../components/styles.ts'
+import {
+  buttonIconClass,
+  iconLinkClass,
+  pageTitleClass,
+  secondaryButtonClass,
+} from '../../components/styles.ts'
+import { useNetwork } from './networks.ts'
 import { formatDateTime, formatTime } from './storeTime.ts'
 
 const statuses: Record<PublicationStatus, { label: string; icon: Icon; className: string }> = {
@@ -24,8 +31,9 @@ const statuses: Record<PublicationStatus, { label: string; icon: Icon; className
   Unconfirmed: { label: 'Sem confirmação', icon: IconHelpCircle, className: 'text-danger' },
 }
 
-/** Histórico dos envios de story, das campanhas e avulsos. */
+/** Histórico dos envios da rede, das campanhas e avulsos. */
 function PublicationList() {
+  const network = useNetwork()
   const [publications, setPublications] = useState<Publication[]>()
   const [hasMore, setHasMore] = useState(false)
   const [pending, setPending] = useState(true)
@@ -33,14 +41,14 @@ function PublicationList() {
 
   const load = useCallback(
     (previous: Publication[]) =>
-      listPublications(previous.at(-1)?.startedAt)
+      listPublications(network.id, previous.at(-1)?.startedAt)
         .then((page) => {
           setPublications([...previous, ...page])
           setHasMore(page.length === publicationsPageSize)
         })
         .catch(() => setError('Não foi possível carregar os envios. Tente de novo.'))
         .finally(() => setPending(false)),
-    [],
+    [network.id],
   )
 
   useEffect(() => void load([]), [load])
@@ -69,7 +77,9 @@ function PublicationList() {
       <ErrorMessage>{error}</ErrorMessage>
       {!publications && !error && <p>Carregando envios…</p>}
       {publications?.length === 0 && (
-        <p>Nenhum envio ainda. Os stories das campanhas e do Post Story aparecem aqui.</p>
+        <p>
+          Nenhum envio ainda. Os {network.posts} das campanhas e do {network.sendTitle} aparecem aqui.
+        </p>
       )}
 
       <ul>
@@ -78,13 +88,15 @@ function PublicationList() {
           return (
             <li key={item.id} className="border-b border-line py-4 last:border-0">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                <p className="font-semibold wrap-anywhere">{item.storyName ?? 'Story avulso'}</p>
+                <p className="font-semibold wrap-anywhere">
+                  {item.postName ?? (network.id === 'pinterest' ? 'Pin avulso' : 'Story avulso')}
+                </p>
                 <time className="text-muted" dateTime={item.plannedAt ?? item.startedAt}>
                   {formatDateTime(item.plannedAt ?? item.startedAt)}
                 </time>
               </div>
               <p className="text-muted wrap-anywhere">
-                @{item.profileUsername}, {item.campaignName ?? 'pelo Post Story'}
+                @{item.profileUsername}, {item.campaignName ?? `pelo ${network.sendTitle}`}
               </p>
               <p className={`mt-1 flex gap-1.5 ${status.className}`}>
                 <status.icon className="mt-0.5 size-5 flex-none" aria-hidden="true" />
@@ -96,6 +108,18 @@ function PublicationList() {
                   {item.error && `: ${item.error}`}
                 </span>
               </p>
+              {item.externalId && (
+                <a
+                  className={`${iconLinkClass} mt-1`}
+                  href={`https://www.pinterest.com/pin/${encodeURIComponent(item.externalId)}/`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Ver no Pinterest
+                  <IconExternalLink className={buttonIconClass} aria-hidden="true" />
+                  <span className="sr-only">(abre em outra aba)</span>
+                </a>
+              )}
             </li>
           )
         })}

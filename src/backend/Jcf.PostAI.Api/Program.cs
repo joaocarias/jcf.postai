@@ -1,15 +1,18 @@
 using System.Threading.RateLimiting;
+using Jcf.PostAI.Api;
 using Jcf.PostAI.Api.Auth;
 using Jcf.PostAI.Api.Campaigns;
 using Jcf.PostAI.Api.Data;
 using Jcf.PostAI.Api.Instagram;
+using Jcf.PostAI.Api.Pinterest;
+using Jcf.PostAI.Api.Posts;
+using Jcf.PostAI.Api.Profiles;
 using Jcf.PostAI.Api.Publications;
-using Jcf.PostAI.Api.Stories;
 using Jcf.PostAI.Api.Swagger;
 using Jcf.PostAI.Api.Users;
 using Jcf.PostAI.Core;
 using Jcf.PostAI.Core.Data;
-using Jcf.PostAI.Core.Instagram;
+using Jcf.PostAI.Core.Publishing;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
@@ -101,6 +104,7 @@ if (app.Environment.IsDevelopment())
     app.MapSwaggerWithLogin();
 }
 
+app.UseNetworkRoute();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -123,10 +127,12 @@ app.MapGet("/api/health", async (NpgsqlDataSource db, ILogger<Program> logger, C
 
 app.MapAuthEndpoints();
 app.MapUserEndpoints();
-app.MapInstagramProfileEndpoints();
-app.MapInstagramPublishingEndpoints();
-app.MapStoryEndpoints();
+app.MapProfileEndpoints();
+app.MapInstagramConnectionEndpoints();
+app.MapPinterestEndpoints();
+app.MapPostEndpoints();
 app.MapCampaignEndpoints();
+app.MapPublishPostEndpoints();
 app.MapPublicationEndpoints();
 
 app.Run();

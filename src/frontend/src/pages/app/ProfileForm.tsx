@@ -7,8 +7,8 @@ import {
   deleteProfile,
   getProfile,
   updateProfile,
-  type InstagramProfile,
-} from '../../api/instagramProfiles.ts'
+  type Profile,
+} from '../../api/profiles.ts'
 import Avatar from '../../components/Avatar.tsx'
 import DeleteAction from '../../components/DeleteAction.tsx'
 import { Field, TextAreaField } from '../../components/Field.tsx'
@@ -21,24 +21,25 @@ import {
   secondaryButtonClass,
 } from '../../components/styles.ts'
 import ConnectionSection from './ConnectionSection.tsx'
-
-const listPath = '/app/instagram/perfil'
+import { useNetwork } from './networks.ts'
 
 /** Cria um perfil ou, quando a rota tem id, edita o existente. */
 function ProfileForm() {
+  const network = useNetwork()
+  const listPath = `${network.path}/perfil`
   const { id } = useParams()
   const navigate = useNavigate()
-  const [profile, setProfile] = useState<InstagramProfile>()
+  const [profile, setProfile] = useState<Profile>()
   const [errors, setErrors] = useState<FieldErrors>({})
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
 
   useEffect(() => {
     if (!id) return
-    getProfile(id)
+    getProfile(network.id, id)
       .then(setProfile)
       .catch((reason) => setError(describeError(reason, 'Não foi possível carregar o perfil.')))
-  }, [id])
+  }, [network.id, id])
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -53,8 +54,8 @@ function ProfileForm() {
     setPending(true)
 
     try {
-      if (id) await updateProfile(id, input)
-      else await createProfile(input)
+      if (id) await updateProfile(network.id, id, input)
+      else await createProfile(network.id, input)
       navigate(listPath, { state: { message: id ? 'Alterações salvas.' : 'Perfil criado.' } })
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 400) {
@@ -72,7 +73,7 @@ function ProfileForm() {
     setError('')
     setPending(true)
     try {
-      await deleteProfile(id)
+      await deleteProfile(network.id, id)
       navigate(listPath, { state: { message: 'Perfil excluído.' } })
     } catch (reason) {
       setError(describeError(reason, 'Não foi possível excluir. Tente de novo.'))
@@ -88,7 +89,11 @@ function ProfileForm() {
 
       {profile && (
         <div className="mb-6 flex items-center gap-4 rounded-xl bg-surface p-4">
-          <Avatar username={profile.username} isConnected={profile.isConnected} />
+          <Avatar
+            username={profile.username}
+            network={network.id}
+            isConnected={profile.isConnected}
+          />
           <div className="min-w-0 wrap-anywhere">
             <p className="font-semibold">{profile.username}</p>
             <p className="text-muted">{profile.name}</p>
@@ -99,7 +104,7 @@ function ProfileForm() {
       {(!id || profile) && (
         <form className={formClass} onSubmit={handleSubmit}>
           <Field
-            label="Usuário do Instagram"
+            label={`Usuário do ${network.name}`}
             name="username"
             autoComplete="off"
             autoCapitalize="none"
@@ -154,7 +159,7 @@ function ProfileForm() {
         <DeleteAction
           label="Excluir perfil"
           name={`@${profile.username}`}
-          consequence="O cadastro, as campanhas e o histórico de envios deste perfil são removidos do Post AI e não podem ser recuperados. Nada muda no Instagram."
+          consequence={`O cadastro, as campanhas e o histórico de envios deste perfil são removidos do Post AI e não podem ser recuperados. Nada muda no ${network.name}.`}
           disabled={pending}
           onConfirm={handleDelete}
         />

@@ -1,13 +1,16 @@
 import { IconArrowDown, IconArrowUp, IconPlus, IconX } from '@tabler/icons-react'
 import { Link } from 'react-router'
-import type { CampaignStory } from '../../api/campaigns.ts'
-import { storyImageUrl, type Story } from '../../api/stories.ts'
+import type { CampaignPost } from '../../api/campaigns.ts'
+import { postImageUrl, type Post } from '../../api/posts.ts'
+import { useNetwork } from './networks.ts'
 import { formatDateTime } from './storeTime.ts'
 
 type Props = {
-  stories: Story[]
-  /** Situação dos stories na campanha já salva. */
-  saved: CampaignStory[]
+  posts: Post[]
+  /** Situação de cada um na campanha já salva. */
+  saved: CampaignPost[]
+  /** A lista recomeça depois do último. */
+  repeats: boolean
   /** IDs escolhidos, na ordem de publicação. */
   value: string[]
   error?: string
@@ -17,9 +20,10 @@ type Props = {
 const iconButtonClass =
   'cursor-pointer rounded-lg p-2 hover:bg-fill disabled:cursor-default disabled:opacity-30'
 
-/** Escolhe os stories da campanha e a ordem deles. */
-function StoryPicker({ stories, saved, value, error, onChange }: Props) {
-  const available = stories.filter((story) => !story.isArchived && !value.includes(story.id))
+/** Escolhe os stories ou pins da campanha e a ordem deles. */
+function PostPicker({ posts, saved, repeats, value, error, onChange }: Props) {
+  const network = useNetwork()
+  const available = posts.filter((post) => !post.isArchived && !value.includes(post.id))
 
   function move(index: number, offset: number) {
     const next = [...value]
@@ -34,31 +38,35 @@ function StoryPicker({ stories, saved, value, error, onChange }: Props) {
       </legend>
       <p className="mt-1 text-sm text-muted">
         {value.length > 0
-          ? 'Sai um story por vez, a cada intervalo. Depois do último, a lista recomeça.'
-          : 'Nenhum story nesta campanha ainda.'}
+          ? `Sai um ${network.post} por vez, a cada intervalo. Depois do último, ${repeats ? 'a lista recomeça' : 'a campanha termina'}.`
+          : `Nenhum ${network.post} nesta campanha ainda.`}
       </p>
       {error && <p className="mt-1 text-sm font-semibold text-danger">{error}</p>}
 
       <ol className="mt-2">
         {value.map((id, index) => {
-          const story = stories.find((item) => item.id === id)
+          const post = posts.find((item) => item.id === id)
           const state = saved.find((item) => item.id === id)
-          const name = story?.name ?? 'Story'
+          const name = post?.name ?? 'Sem nome'
           return (
             <li key={id} className="flex items-center gap-3 border-b border-line py-2">
               <span className="w-6 flex-none text-right text-muted">{index + 1}</span>
               <img
                 className="h-16 w-9 flex-none rounded bg-black object-contain"
-                src={storyImageUrl(id)}
+                src={postImageUrl(network.id, id)}
                 alt=""
               />
               <div className="min-w-0 grow">
                 <p className="truncate font-semibold">{name}</p>
                 <p className="text-sm text-muted">
-                  {story?.isArchived
+                  {post?.isArchived
                     ? 'Arquivado: não é publicado'
                     : [
                         state?.isNext && 'Próximo da fila',
+                        !repeats &&
+                          state?.isDone &&
+                          !state.lastPublishedAt &&
+                          'Enviado sem confirmação: confira em Envios',
                         state?.lastPublishedAt &&
                           `Publicado em ${formatDateTime(state.lastPublishedAt)}`,
                       ]
@@ -106,18 +114,18 @@ function StoryPicker({ stories, saved, value, error, onChange }: Props) {
             Não serão publicados. Clique em um para adicionar ao fim da lista acima.
           </p>
           <ul className="flex gap-3 overflow-x-auto p-1">
-            {available.map((story) => (
-              <li key={story.id} className="w-20 flex-none">
+            {available.map((post) => (
+              <li key={post.id} className="w-20 flex-none">
                 <button
                   className="w-full cursor-pointer rounded-lg text-sm"
                   type="button"
-                  aria-label={`Adicionar ${story.name}`}
-                  onClick={() => onChange([...value, story.id])}
+                  aria-label={`Adicionar ${post.name}`}
+                  onClick={() => onChange([...value, post.id])}
                 >
                   <span className="relative block">
                     <img
-                      className="aspect-9/16 w-full rounded-lg border border-line bg-black object-contain"
-                      src={storyImageUrl(story.id)}
+                      className={`${network.id === 'pinterest' ? 'aspect-2/3 object-cover' : 'aspect-9/16 bg-black object-contain'} w-full rounded-lg border border-line`}
+                      src={postImageUrl(network.id, post.id)}
                       alt=""
                       loading="lazy"
                     />
@@ -125,17 +133,17 @@ function StoryPicker({ stories, saved, value, error, onChange }: Props) {
                       <IconPlus className="size-4" aria-hidden="true" />
                     </span>
                   </span>
-                  <span className="mt-1 block truncate">{story.name}</span>
+                  <span className="mt-1 block truncate">{post.name}</span>
                 </button>
               </li>
             ))}
           </ul>
         </>
       )}
-      {stories.length === 0 && (
+      {posts.length === 0 && (
         <p className="mt-2">
-          Você ainda não tem stories.{' '}
-          <Link className="font-semibold underline underline-offset-4" to="/app/instagram/stories">
+          Você ainda não tem posts.{' '}
+          <Link className="font-semibold underline underline-offset-4" to={network.libraryPath}>
             Adicionar imagens
           </Link>
         </p>
@@ -144,4 +152,4 @@ function StoryPicker({ stories, saved, value, error, onChange }: Props) {
   )
 }
 
-export default StoryPicker
+export default PostPicker

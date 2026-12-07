@@ -2,10 +2,10 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Configuration;
 
-namespace Jcf.PostAI.Core.Instagram;
+namespace Jcf.PostAI.Core.Publishing;
 
 /// <summary>
-/// Criptografa os tokens do Instagram (AES-256-GCM) com uma chave que fica fora do banco,
+/// Criptografa os tokens das redes sociais (AES-256-GCM) com uma chave que fica fora do banco,
 /// para que uma cópia do banco não permita publicar nas contas.
 /// </summary>
 public class TokenProtector

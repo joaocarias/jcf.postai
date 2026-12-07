@@ -140,8 +140,8 @@ public static class UserEndpoints
             return Problem("Id", "Você não pode excluir a sua própria conta.");
         }
 
-        // Os stories saem do banco junto com o usuário; as imagens precisam ser apagadas do bucket à parte.
-        var imageKeys = await db.Stories.Where(s => s.UserId == id).Select(s => s.ImageKey).ToListAsync();
+        // Os stories e pins saem do banco junto com o usuário; as imagens precisam ser apagadas do bucket à parte.
+        var imageKeys = await db.Posts.Where(s => s.UserId == id).Select(s => s.ImageKey).ToListAsync();
         var result = await users.DeleteAsync(user);
         if (!result.Succeeded)
         {

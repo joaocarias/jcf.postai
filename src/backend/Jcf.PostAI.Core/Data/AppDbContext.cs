@@ -8,10 +8,10 @@ namespace Jcf.PostAI.Core.Data;
 public class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<User, IdentityRole<Guid>, Guid>(options), IDataProtectionKeyContext
 {
-    public DbSet<InstagramProfile> InstagramProfiles => Set<InstagramProfile>();
-    public DbSet<Story> Stories => Set<Story>();
+    public DbSet<SocialProfile> SocialProfiles => Set<SocialProfile>();
+    public DbSet<Post> Posts => Set<Post>();
     public DbSet<Campaign> Campaigns => Set<Campaign>();
-    public DbSet<CampaignStory> CampaignStories => Set<CampaignStory>();
+    public DbSet<CampaignPost> CampaignPosts => Set<CampaignPost>();
     public DbSet<Publication> Publications => Set<Publication>();
     public DbSet<PublishingSettings> PublishingSettings => Set<PublishingSettings>();
 
@@ -28,20 +28,26 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             user.Property(u => u.Name).HasMaxLength(100);
             user.HasIndex(u => u.NormalizedEmail).HasDatabaseName("EmailIndex").IsUnique();
         });
-        modelBuilder.Entity<InstagramProfile>(profile =>
+        modelBuilder.Entity<SocialProfile>(profile =>
         {
             profile.Property(p => p.Username).HasMaxLength(30);
             profile.Property(p => p.Name).HasMaxLength(100);
             profile.Property(p => p.Description).HasMaxLength(1000);
-            profile.Property(p => p.InstagramUserId).HasMaxLength(50);
-            profile.HasIndex(p => new { p.UserId, p.Username }).IsUnique();
+            profile.Property(p => p.AccountId).HasMaxLength(50);
+            profile.Property(p => p.Network).HasConversion<string>().HasMaxLength(20);
+            profile.HasIndex(p => new { p.UserId, p.Network, p.Username }).IsUnique();
             profile.HasOne<User>().WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
         });
-        modelBuilder.Entity<Story>(story =>
+        modelBuilder.Entity<Post>(post =>
         {
-            story.Property(s => s.Name).HasMaxLength(100);
-            story.Property(s => s.ImageKey).HasMaxLength(200);
-            story.HasOne<User>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
+            post.Property(p => p.Network).HasConversion<string>().HasMaxLength(20);
+            post.Property(p => p.Name).HasMaxLength(100);
+            post.Property(p => p.ImageKey).HasMaxLength(200);
+            // Limites do Pinterest.
+            post.Property(p => p.Description).HasMaxLength(800);
+            post.Property(p => p.Link).HasMaxLength(2048);
+            post.Property(p => p.AltText).HasMaxLength(500);
+            post.HasOne<User>().WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<Campaign>(campaign =>
         {
@@ -52,26 +58,29 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
                 table.HasCheckConstraint("CK_Campaigns_Times", "\"EndTime\" > \"StartTime\"");
             });
             campaign.Property(c => c.Name).HasMaxLength(100);
+            campaign.Property(c => c.BoardId).HasMaxLength(50);
+            campaign.Property(c => c.BoardName).HasMaxLength(200);
             campaign.HasOne(c => c.Profile).WithMany().HasForeignKey(c => c.ProfileId).OnDelete(DeleteBehavior.Cascade);
-            campaign.HasMany(c => c.Stories).WithOne().HasForeignKey(s => s.CampaignId).OnDelete(DeleteBehavior.Cascade);
+            campaign.HasMany(c => c.Posts).WithOne().HasForeignKey(s => s.CampaignId).OnDelete(DeleteBehavior.Cascade);
         });
-        modelBuilder.Entity<CampaignStory>(item =>
+        modelBuilder.Entity<CampaignPost>(item =>
         {
-            item.HasKey(s => new { s.CampaignId, s.StoryId });
-            item.HasOne(s => s.Story).WithMany().HasForeignKey(s => s.StoryId).OnDelete(DeleteBehavior.Cascade);
+            item.HasKey(s => new { s.CampaignId, s.PostId });
+            item.HasOne(s => s.Post).WithMany().HasForeignKey(s => s.PostId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<Publication>(publication =>
         {
             publication.Property(p => p.CampaignName).HasMaxLength(100);
-            publication.Property(p => p.StoryName).HasMaxLength(100);
+            publication.Property(p => p.PostName).HasMaxLength(100);
             publication.Property(p => p.Error).HasMaxLength(1000);
+            publication.Property(p => p.ExternalId).HasMaxLength(50);
             publication.Property(p => p.Status).HasConversion<string>().HasMaxLength(20);
             // Impede que o mesmo horário seja publicado duas vezes. Envios avulsos têm PlannedAt nulo e não colidem.
             publication.HasIndex(p => new { p.ProfileId, p.PlannedAt }).IsUnique();
             publication.HasIndex(p => new { p.ProfileId, p.StartedAt });
             publication.HasOne(p => p.Profile).WithMany().HasForeignKey(p => p.ProfileId).OnDelete(DeleteBehavior.Cascade);
             publication.HasOne<Campaign>().WithMany().HasForeignKey(p => p.CampaignId).OnDelete(DeleteBehavior.SetNull);
-            publication.HasOne<Story>().WithMany().HasForeignKey(p => p.StoryId).OnDelete(DeleteBehavior.SetNull);
+            publication.HasOne<Post>().WithMany().HasForeignKey(p => p.PostId).OnDelete(DeleteBehavior.SetNull);
         });
         modelBuilder.Entity<PublishingSettings>(settings =>
         {

@@ -81,6 +81,22 @@ public class CampaignRulesTests
     }
 
     [Fact]
+    public void Campanha_concluida_libera_a_vez_para_a_mais_antiga()
+    {
+        var older = Create(7, 14);
+        var newer = Create(7, 14);
+        newer.RepeatsPosts = false;
+        var post = new Post { UserId = Guid.Empty, Network = Network.Pinterest, Name = "a", ImageKey = "a" };
+        newer.Posts.Add(new CampaignPost { CampaignId = newer.Id, PostId = post.Id, Post = post });
+        Assert.Equal(newer, CampaignRules.FindWinner([older, newer], At(8)));
+
+        newer.AdvancePast(newer.Posts[0]);
+        Assert.Equal(CampaignStatus.Completed, CampaignRules.GetStatus(newer, [older, newer], At(8)));
+        Assert.Equal(CampaignStatus.Active, CampaignRules.GetStatus(older, [older, newer], At(8)));
+        Assert.Equal(older, CampaignRules.FindWinner([older, newer], At(8)));
+    }
+
+    [Fact]
     public void O_minuto_final_da_janela_e_inclusivo()
     {
         var campaign = Create(7, 21);

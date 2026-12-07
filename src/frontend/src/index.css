@@ -26,8 +26,15 @@
   --ease-sheet: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* O logo vai do vermelho do Pinterest ao roxo do Instagram. */
 :root {
-  --logo-gradient: linear-gradient(45deg, #c9283e, #c01a6c 45%, #7426c9);
+  --logo-gradient: linear-gradient(45deg, #e60023, #c01a6c 50%, #7426c9);
+}
+
+/* Cor de destaque das páginas do Pinterest; as outras usam a do tema. */
+[data-network='pinterest'] {
+  --color-brand: #e60023;
+  --color-brand-dark: #ad081b;
 }
 
 /* Só as áreas com menu ligam este tema (useTheme.ts). */
@@ -55,6 +62,10 @@
 /* Versão escura, com contraste para texto branco. */
 @utility bg-story-deep {
   background-image: linear-gradient(45deg, #c9283e, #c01a6c 45%, #7426c9);
+}
+
+@utility bg-pin {
+  background-color: #e60023;
 }
 
 @utility bg-logo {

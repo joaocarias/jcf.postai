@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Jcf.PostAI.Api.Campaigns;
 
-public record CampaignStoryResponse(Guid Id, string Name, bool IsArchived, bool IsNext, DateTime? LastPublishedAt);
+public record CampaignPostResponse(Guid Id, string Name, bool IsArchived, bool IsNext, bool IsDone, DateTime? LastPublishedAt);
 
 /// <param name="NextSendAt">Só na campanha ativa, quando ainda há envio hoje.</param>
 public record CampaignResponse(
@@ -22,11 +22,16 @@ public record CampaignResponse(
     TimeOnly EndTime,
     int IntervalHours,
     bool IsEnabled,
+    string? BoardId,
+    string? BoardName,
+    bool RepeatsPosts,
     CampaignStatus Status,
     DateTime? NextSendAt,
-    IReadOnlyList<CampaignStoryResponse> Stories);
+    IReadOnlyList<CampaignPostResponse> Posts);
 
 /// <param name="ProfileId">Só vale na criação; a campanha não muda de perfil.</param>
+/// <param name="BoardId">Pasta que recebe os pins; só no Pinterest.</param>
+/// <param name="RepeatsPosts">Recomeça a lista depois do último. No Instagram é sempre assim.</param>
 /// <param name="ConfirmReplace">Confirma que a campanha pode deixar outras em espera.</param>
 public record CampaignRequest(
     Guid ProfileId,
@@ -37,7 +42,10 @@ public record CampaignRequest(
     TimeOnly EndTime,
     [Range(1, 10, ErrorMessage = "Escolha um intervalo de 1 a 10 horas.")] int IntervalHours,
     bool IsEnabled,
-    [Required(ErrorMessage = "Informe a lista de stories."), MaxLength(200, ErrorMessage = "Use no máximo 200 stories.")] Guid[] StoryIds,
+    [Required(ErrorMessage = "Informe a lista."), MaxLength(200, ErrorMessage = "Use no máximo 200 itens.")] Guid[] PostIds,
+    [RegularExpression("[0-9]{1,50}", ErrorMessage = "Escolha uma das pastas.")] string? BoardId = null,
+    [MaxLength(200, ErrorMessage = "O nome da pasta é longo demais.")] string? BoardName = null,
+    bool RepeatsPosts = false,
     bool ConfirmReplace = false);
 
 public record EnableCampaignRequest(bool IsEnabled, bool ConfirmReplace = false);
@@ -45,11 +53,11 @@ public record EnableCampaignRequest(bool IsEnabled, bool ConfirmReplace = false)
 /// <summary>Cada pessoa só enxerga e altera as campanhas dos próprios perfis; as de outras respondem 404.</summary>
 public static class CampaignEndpoints
 {
-    private const string NoStoryMessage = "Adicione pelo menos um story para habilitar a campanha.";
+    private const string NoBoardMessage = "Escolha a pasta que vai receber os pins para habilitar a campanha.";
 
     public static void MapCampaignEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/campaigns").WithTags("Campaigns").RequireAuthorization();
+        var group = app.MapGroup($"{NetworkRoute.Prefix}/campaigns").WithTags("Campaigns").RequireAuthorization();
 
         group.MapGet("/", ListAsync);
         group.MapGet("/{id:guid}", GetAsync);
@@ -60,9 +68,9 @@ public static class CampaignEndpoints
     }
 
     private static async Task<List<CampaignResponse>> ListAsync(
-        ClaimsPrincipal principal, AppDbContext db, StoreClock clock, CancellationToken ct)
+        Network network, ClaimsPrincipal principal, AppDbContext db, StoreClock clock, CancellationToken ct)
     {
-        var campaigns = await OwnedBy(principal, db).AsNoTracking().ToListAsync(ct);
+        var campaigns = await OwnedBy(principal, db, network).AsNoTracking().ToListAsync(ct);
         var now = clock.Now;
         var responses = new List<CampaignResponse>();
         foreach (var sameProfile in campaigns.GroupBy(c => c.ProfileId))
@@ -78,29 +86,32 @@ public static class CampaignEndpoints
     }
 
     private static async Task<Results<Ok<CampaignResponse>, NotFound>> GetAsync(
-        Guid id, ClaimsPrincipal principal, AppDbContext db, StoreClock clock, CancellationToken ct)
+        Network network, Guid id, ClaimsPrincipal principal, AppDbContext db, StoreClock clock, CancellationToken ct)
     {
-        var campaign = await OwnedBy(principal, db).AsNoTracking().SingleOrDefaultAsync(c => c.Id == id, ct);
+        var campaign = await OwnedBy(principal, db, network).AsNoTracking().SingleOrDefaultAsync(c => c.Id == id, ct);
         if (campaign is null)
         {
             return TypedResults.NotFound();
         }
-        var sameProfile = await db.Campaigns.AsNoTracking().Where(c => c.ProfileId == campaign.ProfileId).ToListAsync(ct);
+        var sameProfile = await db.Campaigns.AsNoTracking()
+            .Include(c => c.Posts).ThenInclude(p => p.Post)
+            .Where(c => c.ProfileId == campaign.ProfileId)
+            .ToListAsync(ct);
         var history = await SendHistory.LoadAsync(db, campaign.ProfileId, ct);
         return TypedResults.Ok(ToResponse(campaign, sameProfile, history, clock.Now));
     }
 
     private static async Task<Results<Created, ValidationProblem, ProblemHttpResult>> CreateAsync(
-        CampaignRequest request, ClaimsPrincipal principal, AppDbContext db, StoreClock clock)
+        Network network, CampaignRequest request, ClaimsPrincipal principal, AppDbContext db, StoreClock clock)
     {
         var userId = principal.GetUserId();
-        if (!await db.InstagramProfiles.AnyAsync(p => p.Id == request.ProfileId && p.UserId == userId))
+        if (!await db.SocialProfiles.AnyAsync(p => p.Id == request.ProfileId && p.UserId == userId && p.Network == network))
         {
             return Invalid(nameof(request.ProfileId), "Escolha um dos seus perfis.");
         }
 
         var campaign = new Campaign { ProfileId = request.ProfileId, Name = request.Name, CreatedAt = clock.UtcNow };
-        if (await ApplyAsync(campaign, request, userId, db, clock) is { } problem)
+        if (await ApplyAsync(campaign, network, request, userId, db, clock) is { } problem)
         {
             return problem;
         }
@@ -111,13 +122,13 @@ public static class CampaignEndpoints
 
         db.Campaigns.Add(campaign);
         await db.SaveChangesAsync();
-        return TypedResults.Created($"/api/campaigns/{campaign.Id}");
+        return TypedResults.Created($"/api/{network}/campaigns/{campaign.Id}".ToLowerInvariant());
     }
 
     private static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> UpdateAsync(
-        Guid id, CampaignRequest request, ClaimsPrincipal principal, AppDbContext db, StoreClock clock)
+        Network network, Guid id, CampaignRequest request, ClaimsPrincipal principal, AppDbContext db, StoreClock clock)
     {
-        var campaign = await OwnedBy(principal, db).SingleOrDefaultAsync(c => c.Id == id);
+        var campaign = await OwnedBy(principal, db, network).SingleOrDefaultAsync(c => c.Id == id);
         if (campaign is null)
         {
             return TypedResults.NotFound();
@@ -125,7 +136,7 @@ public static class CampaignEndpoints
 
         // Só avisa sobre as campanhas que passam a ser substituídas com esta edição.
         var alreadyReplaced = (await FindReplacedAsync(campaign, db, clock)).Select(c => c.Id).ToHashSet();
-        if (await ApplyAsync(campaign, request, principal.GetUserId(), db, clock) is { } problem)
+        if (await ApplyAsync(campaign, network, request, principal.GetUserId(), db, clock) is { } problem)
         {
             return problem;
         }
@@ -144,9 +155,9 @@ public static class CampaignEndpoints
     }
 
     private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> EnableAsync(
-        Guid id, EnableCampaignRequest request, ClaimsPrincipal principal, AppDbContext db, StoreClock clock)
+        Network network, Guid id, EnableCampaignRequest request, ClaimsPrincipal principal, AppDbContext db, StoreClock clock)
     {
-        var campaign = await OwnedBy(principal, db).SingleOrDefaultAsync(c => c.Id == id);
+        var campaign = await OwnedBy(principal, db, network).SingleOrDefaultAsync(c => c.Id == id);
         if (campaign is null)
         {
             return TypedResults.NotFound();
@@ -160,9 +171,17 @@ public static class CampaignEndpoints
             {
                 return Refused("O período desta campanha já terminou. Edite a data de fim para habilitar.");
             }
-            if (campaign.NextStory() is null)
+            if (campaign.IsCompleted)
             {
-                return Refused(NoStoryMessage);
+                return Refused($"Todos os {network.PostsWord()} desta campanha já foram publicados. Adicione outros ou marque a repetição para habilitar.");
+            }
+            if (campaign.NextPost() is null)
+            {
+                return Refused(NoPostMessage(network));
+            }
+            if (network == Network.Pinterest && campaign.BoardId is null)
+            {
+                return Refused(NoBoardMessage);
             }
             if (!request.ConfirmReplace && await FindReplacedAsync(campaign, db, clock) is { Count: > 0 } replaced)
             {
@@ -174,17 +193,18 @@ public static class CampaignEndpoints
         return TypedResults.NoContent();
     }
 
-    private static async Task<Results<NoContent, NotFound>> DeleteAsync(Guid id, ClaimsPrincipal principal, AppDbContext db)
+    private static async Task<Results<NoContent, NotFound>> DeleteAsync(
+        Network network, Guid id, ClaimsPrincipal principal, AppDbContext db)
     {
         var userId = principal.GetUserId();
-        var deleted = await db.Campaigns.Where(c => c.Id == id && c.Profile.UserId == userId).ExecuteDeleteAsync();
+        var deleted = await db.Campaigns.Where(c => c.Id == id && c.Profile.UserId == userId && c.Profile.Network == network).ExecuteDeleteAsync();
         return deleted == 0 ? TypedResults.NotFound() : TypedResults.NoContent();
     }
 
     private static async Task<ValidationProblem?> ApplyAsync(
-        Campaign campaign, CampaignRequest request, Guid userId, AppDbContext db, StoreClock clock)
+        Campaign campaign, Network network, CampaignRequest request, Guid userId, AppDbContext db, StoreClock clock)
     {
-        // Uma campanha encerrada ainda pode ter o nome e os stories corrigidos, sem mexer na data nem habilitar.
+        // Uma campanha encerrada ainda pode ter o nome e a lista corrigidos, sem mexer na data nem habilitar.
         if (request.EndDate < clock.Today && (request.EndDate != campaign.EndDate || (request.IsEnabled && !campaign.IsEnabled)))
         {
             return Invalid(nameof(request.EndDate), "A data de fim não pode estar no passado.");
@@ -202,15 +222,22 @@ public static class CampaignEndpoints
             return Invalid(nameof(request.EndTime), "O horário de fim precisa ser maior que o de início, no mesmo dia.");
         }
 
-        var storyIds = request.StoryIds.Distinct().ToList();
-        var stories = await db.Stories.Where(s => s.UserId == userId && storyIds.Contains(s.Id)).ToListAsync();
-        if (stories.Count != storyIds.Count)
+        var postIds = request.PostIds.Distinct().ToList();
+        var posts = await db.Posts.Where(p => p.UserId == userId && p.Network == network && postIds.Contains(p.Id)).ToListAsync();
+        if (posts.Count != postIds.Count)
         {
-            return Invalid(nameof(request.StoryIds), "Um dos stories não existe mais. Recarregue a página.");
+            return Invalid(nameof(request.PostIds), $"Um dos {network.PostsWord()} não existe mais. Recarregue a página.");
         }
-        if (request.IsEnabled && stories.All(s => s.IsArchived))
+        if (request.IsEnabled && posts.All(p => p.IsArchived))
         {
-            return Invalid(nameof(request.StoryIds), NoStoryMessage);
+            return Invalid(nameof(request.PostIds), NoPostMessage(network));
+        }
+
+        // O formulário envia a pasta vazia quando nenhuma foi escolhida.
+        var boardId = network == Network.Pinterest && !string.IsNullOrEmpty(request.BoardId) ? request.BoardId : null;
+        if (request.IsEnabled && network == Network.Pinterest && boardId is null)
+        {
+            return Invalid(nameof(request.BoardId), NoBoardMessage);
         }
 
         campaign.Name = request.Name.Trim();
@@ -220,13 +247,17 @@ public static class CampaignEndpoints
         campaign.EndTime = endTime;
         campaign.IntervalHours = request.IntervalHours;
         campaign.IsEnabled = request.IsEnabled;
-        campaign.SetStories(storyIds);
+        campaign.BoardId = boardId;
+        campaign.BoardName = boardId is null ? null : request.BoardName?.Trim();
+        campaign.RepeatsPosts = network == Network.Instagram || request.RepeatsPosts;
+        campaign.SetPosts(postIds);
         return null;
     }
 
     private static async Task<List<Campaign>> FindReplacedAsync(Campaign campaign, AppDbContext db, StoreClock clock)
     {
         var others = await db.Campaigns.AsNoTracking()
+            .Include(c => c.Posts).ThenInclude(p => p.Post)
             .Where(c => c.ProfileId == campaign.ProfileId && c.Id != campaign.Id)
             .ToListAsync();
         return [.. CampaignRules.FindReplaced(campaign, others, clock.Today)];
@@ -242,13 +273,16 @@ public static class CampaignEndpoints
     private static ProblemHttpResult Refused(string message) =>
         TypedResults.Problem(message, statusCode: StatusCodes.Status422UnprocessableEntity);
 
-    private static IQueryable<Campaign> OwnedBy(ClaimsPrincipal principal, AppDbContext db)
+    private static string NoPostMessage(Network network) =>
+        $"Adicione pelo menos um {network.PostWord()} para habilitar a campanha.";
+
+    private static IQueryable<Campaign> OwnedBy(ClaimsPrincipal principal, AppDbContext db, Network network)
     {
         var userId = principal.GetUserId();
         return db.Campaigns
             .Include(c => c.Profile)
-            .Include(c => c.Stories).ThenInclude(s => s.Story)
-            .Where(c => c.Profile.UserId == userId);
+            .Include(c => c.Posts).ThenInclude(p => p.Post)
+            .Where(c => c.Profile.UserId == userId && c.Profile.Network == network);
     }
 
     private static CampaignResponse ToResponse(Campaign campaign, IEnumerable<Campaign> sameProfile, SendHistory history, DateTime now)
@@ -257,7 +291,7 @@ public static class CampaignEndpoints
         var nextSlot = status == CampaignStatus.Active
             ? CampaignRules.FindNextSlot(campaign, history.LastPublished, history.LastAttempt, now)
             : null;
-        var next = campaign.NextStory();
+        var next = campaign.NextPost();
         return new CampaignResponse(
             campaign.Id,
             campaign.ProfileId,
@@ -269,10 +303,13 @@ public static class CampaignEndpoints
             campaign.EndTime,
             campaign.IntervalHours,
             campaign.IsEnabled,
+            campaign.BoardId,
+            campaign.BoardName,
+            campaign.RepeatsPosts,
             status,
             nextSlot is { } slot ? StoreClock.ToUtc(slot) : null,
-            [.. campaign.Stories.OrderBy(s => s.Position).Select(s =>
-                new CampaignStoryResponse(s.StoryId, s.Story.Name, s.Story.IsArchived, s == next, s.LastPublishedAt))]);
+            [.. campaign.Posts.OrderBy(p => p.Position).Select(p =>
+                new CampaignPostResponse(p.PostId, p.Post.Name, p.Post.IsArchived, p == next, p.IsDone, p.LastPublishedAt))]);
     }
 
     private static ValidationProblem Invalid(string field, string message) =>

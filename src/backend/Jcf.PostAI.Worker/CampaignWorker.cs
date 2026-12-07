@@ -1,13 +1,13 @@
 using System.Collections.Concurrent;
 using Jcf.PostAI.Core.Campaigns;
 using Jcf.PostAI.Core.Data;
-using Jcf.PostAI.Core.Instagram;
+using Jcf.PostAI.Core.Publishing;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace Jcf.PostAI.Worker;
 
-/// <summary>Verifica de tempos em tempos as campanhas ativas e publica os stories devidos.</summary>
+/// <summary>Verifica de tempos em tempos as campanhas ativas e publica os stories e pins devidos.</summary>
 public class CampaignWorker(IServiceScopeFactory scopes, StoreClock clock, ILogger<CampaignWorker> logger) : BackgroundService
 {
     private static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(1);
@@ -50,7 +50,7 @@ public class CampaignWorker(IServiceScopeFactory scopes, StoreClock clock, ILogg
     }
 
     /// <summary>
-    /// Verifica sempre no começo do minuto: os stories saem no horário e o minuto final de uma janela não é pulado.
+    /// Verifica sempre no começo do minuto: os envios saem no horário e o minuto final de uma janela não é pulado.
     /// </summary>
     private TimeSpan GetTimeUntilNextCheck() =>
         CheckInterval - TimeSpan.FromTicks(clock.UtcNow.Ticks % CheckInterval.Ticks);
@@ -107,7 +107,7 @@ public class CampaignWorker(IServiceScopeFactory scopes, StoreClock clock, ILogg
             await PublishIfDueAsync(
                 profileId,
                 scope.ServiceProvider.GetRequiredService<AppDbContext>(),
-                scope.ServiceProvider.GetRequiredService<StoryPublisher>(),
+                scope.ServiceProvider.GetRequiredService<PostPublisher>(),
                 stopping);
         }
         catch (Exception ex)
@@ -116,12 +116,12 @@ public class CampaignWorker(IServiceScopeFactory scopes, StoreClock clock, ILogg
         }
     }
 
-    private async Task PublishIfDueAsync(Guid profileId, AppDbContext db, StoryPublisher publisher, CancellationToken stopping)
+    private async Task PublishIfDueAsync(Guid profileId, AppDbContext db, PostPublisher publisher, CancellationToken stopping)
     {
         var now = clock.Now;
         var campaigns = await db.Campaigns
             .Include(c => c.Profile)
-            .Include(c => c.Stories).ThenInclude(s => s.Story)
+            .Include(c => c.Posts).ThenInclude(s => s.Post)
             .Where(c => c.ProfileId == profileId && c.IsEnabled)
             .ToListAsync();
         if (CampaignRules.FindWinner(campaigns, now) is not { } campaign)
@@ -135,16 +135,16 @@ public class CampaignWorker(IServiceScopeFactory scopes, StoreClock clock, ILogg
             return;
         }
 
-        var item = campaign.NextStory();
-        var obstacle = publisher.FindObstacle(campaign.Profile)
-            ?? (item is null ? "A campanha não tem nenhum story ativo." : null);
+        var item = campaign.NextPost();
+        var obstacle = publisher.FindObstacle(campaign.Profile, campaign.BoardId)
+            ?? (item is null ? $"A campanha não tem nenhum {campaign.Profile.Network.PostWord()} ativo." : null);
         var publication = new Publication
         {
             ProfileId = profileId,
             CampaignId = campaign.Id,
             CampaignName = campaign.Name,
-            StoryId = item?.StoryId,
-            StoryName = item?.Story.Name,
+            PostId = item?.PostId,
+            PostName = item?.Post.Name,
             PlannedAt = StoreClock.ToUtc(slot),
         };
         if (obstacle is null)
@@ -174,12 +174,18 @@ public class CampaignWorker(IServiceScopeFactory scopes, StoreClock clock, ILogg
             return;
         }
 
-        await publisher.PublishAsync(campaign.Profile, item!.Story.ImageKey, publication, retryOnFailure: true, stopping);
+        var post = item!.Post;
+        var content = new PostContent(post.ImageKey, post.Name, post.Description, post.Link, post.AltText, campaign.BoardId);
+        await publisher.PublishAsync(campaign.Profile, content, publication, retryOnFailure: true, stopping);
+        var sent = db.CampaignPosts.Where(p => p.CampaignId == campaign.Id && p.PostId == post.Id);
         if (publication.Status == PublicationStatus.Published)
         {
-            await db.CampaignStories
-                .Where(s => s.CampaignId == campaign.Id && s.StoryId == item.StoryId)
-                .ExecuteUpdateAsync(s => s.SetProperty(x => x.LastPublishedAt, publication.FinishedAt));
+            await sent.ExecuteUpdateAsync(p => p.SetProperty(x => x.LastPublishedAt, publication.FinishedAt));
+        }
+        else if (publication.Status == PublicationStatus.Failed)
+        {
+            // Com certeza não saiu: pode voltar na próxima volta da lista.
+            await sent.ExecuteUpdateAsync(p => p.SetProperty(x => x.IsDone, false));
         }
     }
 
@@ -193,7 +199,7 @@ public class CampaignWorker(IServiceScopeFactory scopes, StoreClock clock, ILogg
             .ExecuteUpdateAsync(
                 p => p.SetProperty(x => x.Status, PublicationStatus.Unconfirmed)
                     .SetProperty(x => x.FinishedAt, now)
-                    .SetProperty(x => x.Error, "O sistema parou durante o envio. Confira na conta se o story apareceu."),
+                    .SetProperty(x => x.Error, "O sistema parou durante o envio. Confira na conta se a publicação apareceu."),
                 ct);
     }
 }

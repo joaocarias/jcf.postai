@@ -1,81 +1,139 @@
 import { IconPhotoUp, IconPlus } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { listProfiles, type InstagramProfile } from '../../api/instagramProfiles.ts'
+import { listPosts, postImageUrl, type Post } from '../../api/posts.ts'
+import { listProfiles, type Profile } from '../../api/profiles.ts'
 import { useArea } from '../../components/area/context.ts'
 import Avatar from '../../components/Avatar.tsx'
 import { ErrorMessage } from '../../components/Messages.tsx'
-import { buttonClass, buttonIconClass, pageTitleClass } from '../../components/styles.ts'
+import NetworkBadge from '../../components/NetworkBadge.tsx'
+import { buttonIconClass, pageTitleClass, secondaryButtonClass } from '../../components/styles.ts'
+import { networks, type Network } from './networks.ts'
 
-const trayItemClass = 'flex w-20 flex-col items-center gap-1.5 rounded-lg text-sm'
+const wallSize = 16
 
+type WithNetwork<T> = T & { network: Network }
+
+async function loadAll<T>(list: (network: Network['id']) => Promise<T[]>) {
+  const lists = await Promise.all(networks.map((network) => list(network.id)))
+  return lists.flatMap((items, index) =>
+    items.map((item): WithNetwork<T> => ({ ...item, network: networks[index] })),
+  )
+}
+
+/** Perfis em fila, como os stories do Instagram, e imagens em mural, como no Pinterest. */
 function AppHome() {
   const { currentUser } = useArea()
-  const [profiles, setProfiles] = useState<InstagramProfile[]>()
+  const [profiles, setProfiles] = useState<WithNetwork<Profile>[]>()
+  const [posts, setPosts] = useState<WithNetwork<Post>[]>()
   const [error, setError] = useState('')
 
   useEffect(() => {
-    listProfiles()
-      .then(setProfiles)
-      .catch(() => setError('Não foi possível carregar os perfis. Recarregue a página.'))
+    Promise.all([loadAll(listProfiles), loadAll(listPosts)])
+      .then(([allProfiles, allPosts]) => {
+        setProfiles(allProfiles)
+        setPosts(
+          allPosts
+            .filter((post) => !post.isArchived)
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+            .slice(0, wallSize),
+        )
+      })
+      .catch(() => setError('Não foi possível carregar a página. Recarregue.'))
   }, [])
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-6xl">
       <h1 className={`${pageTitleClass} mb-6`}>Olá, {currentUser.name}</h1>
       <ErrorMessage>{error}</ErrorMessage>
 
       {profiles && (
         <>
           {/* O espaço interno evita que a rolagem corte o contorno de foco. */}
-          <ul className="-mx-2 flex gap-4 overflow-x-auto p-2" aria-label="Perfis do Instagram">
-            {profiles.map(({ id, username, isConnected }) => (
-              <li key={id}>
+          {profiles.length > 0 && (
+            <ul className="-mx-2 mb-4 flex gap-4 overflow-x-auto p-2" aria-label="Perfis">
+              {profiles.map(({ id, username, isConnected, network }) => (
+                <li key={id}>
+                  <Link
+                    className="flex w-20 flex-col items-center gap-1.5 rounded-lg text-sm"
+                    to={
+                      isConnected
+                        ? `${network.sendPath}?perfil=${id}`
+                        : `${network.path}/perfil/${id}#conexao`
+                    }
+                    aria-label={
+                      isConnected
+                        ? `Enviar ${network.post} para @${username}`
+                        : `Conectar @${username} ao ${network.name}`
+                    }
+                  >
+                    <span className="relative">
+                      <Avatar
+                        username={username}
+                        network={network.id}
+                        isConnected={isConnected}
+                        size="large"
+                      />
+                      <span className="absolute right-0 bottom-0 rounded-full border-2 border-page">
+                        <NetworkBadge icon={network.icon} className={network.badgeClass} size="small" />
+                      </span>
+                    </span>
+                    <span className="w-full truncate text-center">{username}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {profiles.some((profile) => !profile.isConnected) && (
+            <p className="mb-4 text-muted">O anel cinza indica que falta conectar a conta.</p>
+          )}
+
+          <div className="flex flex-wrap gap-3">
+            {networks.map((network) => {
+              const hasProfile = profiles.some((profile) => profile.network === network)
+              const ActionIcon = hasProfile ? IconPhotoUp : IconPlus
+              return (
                 <Link
-                  className={trayItemClass}
-                  to={
-                    isConnected
-                      ? `/app/instagram/post-story?perfil=${id}`
-                      : `/app/instagram/perfil/${id}#conexao`
-                  }
-                  aria-label={
-                    isConnected
-                      ? `Enviar story para @${username}`
-                      : `Adicionar token de acesso de @${username}`
-                  }
+                  key={network.id}
+                  className={secondaryButtonClass}
+                  to={hasProfile ? network.sendPath : `${network.path}/perfil/novo`}
                 >
-                  <Avatar username={username} isConnected={isConnected} size="large" />
-                  <span className="w-full truncate text-center">{username}</span>
+                  <ActionIcon className={buttonIconClass} aria-hidden="true" />
+                  {hasProfile ? `Enviar ${network.post}` : `Novo perfil do ${network.name}`}
+                </Link>
+              )
+            })}
+          </div>
+        </>
+      )}
+
+      {posts && posts.length > 0 && (
+        <section className="mt-10" aria-labelledby="wall-title">
+          <h2 id="wall-title" className="mb-4 text-lg font-bold">
+            Últimas imagens
+          </h2>
+          <ul className="columns-2 gap-4 sm:columns-3 xl:columns-4">
+            {posts.map(({ id, name, network }) => (
+              <li key={id} className="mb-4 break-inside-avoid">
+                <Link
+                  className="relative block rounded-2xl"
+                  to={`${network.libraryPath}/${id}`}
+                  aria-label={`Editar o ${network.post} ${name}`}
+                >
+                  <img
+                    className="min-h-24 w-full rounded-2xl bg-fill"
+                    src={postImageUrl(network.id, id)}
+                    alt=""
+                  />
+                  <span className="absolute bottom-2 left-2">
+                    <NetworkBadge icon={network.icon} className={network.badgeClass} />
+                  </span>
                 </Link>
               </li>
             ))}
-            <li>
-              <Link className={trayItemClass} to="/app/instagram/perfil/novo">
-                <span className="grid size-20 place-items-center rounded-full border-2 border-dashed border-field">
-                  <IconPlus className="size-8" stroke={1.5} aria-hidden="true" />
-                </span>
-                Novo perfil
-              </Link>
-            </li>
           </ul>
-
-          <div className="mt-6 border-t border-line pt-6">
-            {profiles.length === 0 ? (
-              <p>Cadastre um perfil do Instagram para começar a enviar stories.</p>
-            ) : (
-              <>
-                <p className="mb-5">
-                  Escolha um perfil para enviar um story. O anel cinza indica que falta o token de
-                  acesso.
-                </p>
-                <Link className={buttonClass()} to="/app/instagram/post-story">
-                  <IconPhotoUp className={buttonIconClass} aria-hidden="true" />
-                  Enviar story
-                </Link>
-              </>
-            )}
-          </div>
-        </>
+        </section>
       )}
     </div>
   )

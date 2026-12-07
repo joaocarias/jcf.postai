@@ -1,6 +1,6 @@
-namespace Jcf.PostAI.Api.Storage;
+namespace Jcf.PostAI.Api.Posts;
 
-/// <summary>Regras da Meta para a imagem de um story.</summary>
+/// <summary>Regras da imagem de um story, definidas pela Meta; os pins usam as mesmas.</summary>
 public static class JpegUpload
 {
     private const int MaxBytes = 8 * 1024 * 1024;

@@ -17,11 +17,13 @@ import {
   pageTitleClass,
   secondaryButtonClass,
 } from '../../components/styles.ts'
+import { useNetwork } from './networks.ts'
 import { formatDate, formatTime } from './storeTime.ts'
 
 const statusLabels: Record<CampaignStatus, string> = {
   Ended: 'Encerrada',
   Disabled: 'Inativa',
+  Completed: 'Concluída',
   Scheduled: 'Agendada',
   OutsideHours: 'Fora do horário',
   Waiting: 'Em espera',
@@ -34,6 +36,7 @@ const currentStatuses: CampaignStatus[] = ['OutsideHours', 'Waiting', 'Active']
 const refreshInterval = 30_000
 
 function CampaignList() {
+  const network = useNetwork()
   const message: string | undefined = useLocation().state?.message
   const [campaigns, setCampaigns] = useState<Campaign[]>()
   const [isPaused, setIsPaused] = useState(false)
@@ -43,11 +46,11 @@ function CampaignList() {
 
   const load = useCallback(
     () =>
-      Promise.all([listCampaigns(), isPublishingPaused()]).then(([list, paused]) => {
+      Promise.all([listCampaigns(network.id), isPublishingPaused()]).then(([list, paused]) => {
         setCampaigns(list)
         setIsPaused(paused)
       }),
-    [],
+    [network.id],
   )
 
   // O status muda com o relógio; atualizar sozinho evita mostrar uma situação antiga.
@@ -62,7 +65,7 @@ function CampaignList() {
     setError('')
     setPendingId(campaign.id)
     try {
-      await setCampaignEnabled(campaign.id, !campaign.isEnabled, confirmReplace)
+      await setCampaignEnabled(network.id, campaign.id, !campaign.isEnabled, confirmReplace)
       await load()
     } catch (reason) {
       const detail = reason instanceof ApiError ? reason.detail : undefined
@@ -86,7 +89,7 @@ function CampaignList() {
     <div className="max-w-3xl">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <h1 className={pageTitleClass}>Campanhas</h1>
-        <Link className={buttonClass()} to="/app/instagram/campanhas/nova">
+        <Link className={buttonClass()} to={`${network.path}/campanhas/nova`}>
           <IconPlus className={buttonIconClass} aria-hidden="true" />
           Nova campanha
         </Link>
@@ -111,7 +114,8 @@ function CampaignList() {
 
       {campaigns?.length === 0 && (
         <p>
-          Nenhuma campanha ainda. Crie a primeira para publicar os seus stories de forma automática.
+          Nenhuma campanha ainda. Crie a primeira para publicar os seus {network.posts} de forma
+          automática.
         </p>
       )}
       <ul>
@@ -129,14 +133,20 @@ function CampaignList() {
                   {statusLabels[campaign.status]}
                 </span>
               </p>
-              <p className="mt-1 text-muted">@{campaign.profileUsername}</p>
+              <p className="mt-1 text-muted">
+                @{campaign.profileUsername}
+                {campaign.boardName && `, pasta ${campaign.boardName}`}
+              </p>
               <p className="mt-1">
                 {formatDate(campaign.startDate)} a {formatDate(campaign.endDate)}, das{' '}
                 {campaign.startTime.slice(0, 5)} às {campaign.endTime.slice(0, 5)}
               </p>
               <p>
-                {campaign.stories.length === 1 ? '1 story' : `${campaign.stories.length} stories`},
-                um a cada {campaign.intervalHours === 1 ? 'hora' : `${campaign.intervalHours} horas`}
+                {campaign.posts.length}{' '}
+                {campaign.posts.length === 1 ? network.post : network.posts}, um a cada{' '}
+                {campaign.intervalHours === 1 ? 'hora' : `${campaign.intervalHours} horas`}
+                {!campaign.repeatsPosts &&
+                  `. Já saíram ${campaign.posts.filter((post) => post.isDone).length}`}
               </p>
               {campaign.status === 'Active' && !isPaused && (
                 <p className="mt-1 font-semibold">
@@ -158,7 +168,7 @@ function CampaignList() {
               </button>
               <Link
                 className={secondaryButtonClass}
-                to={`/app/instagram/campanhas/${campaign.id}`}
+                to={`${network.path}/campanhas/${campaign.id}`}
                 aria-label={`Editar ${campaign.name}`}
               >
                 <IconPencil className={buttonIconClass} aria-hidden="true" />

@@ -19,7 +19,7 @@ function StoryPreview({ username, imageUrl }: { username?: string; imageUrl?: st
         </div>
         {username && (
           <p className="mt-3 flex items-center gap-2 text-sm font-semibold">
-            <Avatar username={username} isConnected size="small" />
+            <Avatar username={username} network="instagram" isConnected size="small" />
             <span className="truncate">{username}</span>
           </p>
         )}

@@ -3,6 +3,10 @@ name: jcf-postai
 # Configuração comum à API e ao worker, que usam o mesmo banco.
 x-backend-environment: &backend-environment
   Instagram__TokenKey: ${INSTAGRAM_TOKEN_KEY:?defina INSTAGRAM_TOKEN_KEY no .env}
+  Pinterest__AppId: ${PINTEREST_APP_ID:-}
+  Pinterest__AppSecret: ${PINTEREST_APP_SECRET:-}
+  Pinterest__RedirectUri: ${PINTEREST_REDIRECT_URI:-http://localhost:${HTTP_PORT:-8080}/app/pinterest/conectar}
+  Pinterest__ApiUrl: ${PINTEREST_API_URL:-}
   Storage__ServiceUrl: ${STORAGE_SERVICE_URL:-}
   Storage__Region: ${STORAGE_REGION:-auto}
   Storage__Bucket: ${STORAGE_BUCKET:-}

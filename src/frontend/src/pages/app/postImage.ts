@@ -1,16 +1,13 @@
 const maxBytes = 8 * 1024 * 1024
 const jpegQuality = 0.92
 
-export const storyImageTypes = 'image/jpeg,image/png'
-
-export const storyImageHint =
-  'JPEG ou PNG de até 8 MB. O formato ideal é vertical, 1080 × 1920. O PNG vira JPEG, e as partes transparentes ficam brancas.'
+export const imageTypes = 'image/jpeg,image/png'
 
 type Result = { file: File; problem?: undefined } | { file?: undefined; problem: string }
 
-/** Deixa a imagem no formato que o Instagram aceita, que é só JPEG, ou informa o problema dela. */
-export async function prepareStoryImage(original: File): Promise<Result> {
-  if (!storyImageTypes.split(',').includes(original.type)) {
+/** Deixa a imagem em JPEG, o único formato que o Instagram aceita, ou informa o problema dela. */
+export async function prepareImage(original: File): Promise<Result> {
+  if (!imageTypes.split(',').includes(original.type)) {
     return { problem: 'Envie uma imagem JPEG ou PNG.' }
   }
   const file = original.type === 'image/png' ? await convertToJpeg(original) : original

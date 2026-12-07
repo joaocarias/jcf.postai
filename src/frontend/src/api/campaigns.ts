@@ -1,18 +1,22 @@
 import { request } from './client.ts'
+import type { NetworkId } from './profiles.ts'
 
 export type CampaignStatus =
   | 'Ended'
   | 'Disabled'
+  | 'Completed'
   | 'Scheduled'
   | 'OutsideHours'
   | 'Waiting'
   | 'Active'
 
-export type CampaignStory = {
+export type CampaignPost = {
   id: string
   name: string
   isArchived: boolean
   isNext: boolean
+  /** Já saiu nesta campanha; só importa quando a lista não recomeça. */
+  isDone: boolean
   lastPublishedAt: string | null
 }
 
@@ -28,9 +32,14 @@ export type Campaign = {
   endTime: string
   intervalHours: number
   isEnabled: boolean
+  /** Pasta que recebe os pins; só no Pinterest. */
+  boardId: string | null
+  boardName: string | null
+  /** Recomeça a lista depois do último. */
+  repeatsPosts: boolean
   status: CampaignStatus
   nextSendAt: string | null
-  stories: CampaignStory[]
+  posts: CampaignPost[]
 }
 
 export type CampaignInput = {
@@ -42,44 +51,59 @@ export type CampaignInput = {
   endTime: string
   intervalHours: number
   isEnabled: boolean
-  storyIds: string[]
+  boardId: string
+  boardName: string
+  repeatsPosts: boolean
+  postIds: string[]
 }
 
-const baseUrl = '/api/campaigns'
-
-export async function listCampaigns(): Promise<Campaign[]> {
-  return (await request(baseUrl)).json()
+function campaignsUrl(network: NetworkId) {
+  return `/api/${network}/campaigns`
 }
 
-export async function getCampaign(id: string): Promise<Campaign> {
-  return (await request(`${baseUrl}/${encodeURIComponent(id)}`)).json()
+function campaignUrl(network: NetworkId, id: string) {
+  return `${campaignsUrl(network)}/${encodeURIComponent(id)}`
+}
+
+export async function listCampaigns(network: NetworkId): Promise<Campaign[]> {
+  return (await request(campaignsUrl(network))).json()
+}
+
+export async function getCampaign(network: NetworkId, id: string): Promise<Campaign> {
+  return (await request(campaignUrl(network, id))).json()
 }
 
 // Sem confirmReplace, a API responde 409 se a campanha for deixar outra em espera.
 
-export async function createCampaign(input: CampaignInput, confirmReplace: boolean): Promise<void> {
-  await request(baseUrl, 'POST', { ...input, confirmReplace })
+export async function createCampaign(
+  network: NetworkId,
+  input: CampaignInput,
+  confirmReplace: boolean,
+): Promise<void> {
+  await request(campaignsUrl(network), 'POST', { ...input, confirmReplace })
 }
 
 export async function updateCampaign(
+  network: NetworkId,
   id: string,
   input: CampaignInput,
   confirmReplace: boolean,
 ): Promise<void> {
-  await request(`${baseUrl}/${encodeURIComponent(id)}`, 'PUT', { ...input, confirmReplace })
+  await request(campaignUrl(network, id), 'PUT', { ...input, confirmReplace })
 }
 
 export async function setCampaignEnabled(
+  network: NetworkId,
   id: string,
   isEnabled: boolean,
   confirmReplace: boolean,
 ): Promise<void> {
-  await request(`${baseUrl}/${encodeURIComponent(id)}/enabled`, 'PUT', {
+  await request(`${campaignUrl(network, id)}/enabled`, 'PUT', {
     isEnabled,
     confirmReplace,
   })
 }
 
-export async function deleteCampaign(id: string): Promise<void> {
-  await request(`${baseUrl}/${encodeURIComponent(id)}`, 'DELETE')
+export async function deleteCampaign(network: NetworkId, id: string): Promise<void> {
+  await request(campaignUrl(network, id), 'DELETE')
 }

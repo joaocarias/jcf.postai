@@ -9,28 +9,28 @@ public enum PublicationStatus
     Published,
     Failed,
 
-    /// <summary>O pedido foi feito, mas não se sabe se o story saiu.</summary>
+    /// <summary>O pedido foi feito, mas não se sabe se a publicação saiu.</summary>
     Unconfirmed,
 }
 
-/// <summary>Registro de um envio de story, automático ou avulso.</summary>
+/// <summary>Registro de um envio, automático ou avulso.</summary>
 public class Publication
 {
     public Guid Id { get; init; } = Guid.CreateVersion7();
 
     public required Guid ProfileId { get; init; }
 
-    public InstagramProfile Profile { get; private set; } = null!;
+    public SocialProfile Profile { get; private set; } = null!;
 
     /// <summary>Nulo em envio avulso ou depois que a campanha é excluída.</summary>
     public Guid? CampaignId { get; init; }
 
-    public Guid? StoryId { get; set; }
+    public Guid? PostId { get; set; }
 
     // Os nomes são copiados para o histórico não mudar com edições e exclusões.
     public string? CampaignName { get; init; }
 
-    public string? StoryName { get; set; }
+    public string? PostName { get; set; }
 
     /// <summary>Horário previsto pela campanha; nulo em envio avulso. É único por perfil.</summary>
     public DateTime? PlannedAt { get; init; }
@@ -42,6 +42,9 @@ public class Publication
     public PublicationStatus Status { get; private set; }
 
     public string? Error { get; private set; }
+
+    /// <summary>ID do pin criado no Pinterest, usado para abrir a publicação.</summary>
+    public string? ExternalId { get; set; }
 
     public void Finish(PublicationStatus status, string? error = null)
     {

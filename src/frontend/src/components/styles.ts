@@ -1,7 +1,7 @@
 /** Classes compartilhadas por elementos diferentes, como <Link> e <button>. */
 
 const buttonBase =
-  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand font-semibold leading-[1.2] text-white hover:bg-brand-dark disabled:cursor-wait disabled:opacity-65'
+  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-brand font-semibold leading-[1.2] text-white hover:bg-brand-dark disabled:cursor-wait disabled:opacity-65'
 
 /** O contorno de foco precisa contrastar com o fundo em que o botão está. */
 const buttonSurfaces = {
@@ -22,7 +22,7 @@ export function buttonClass(
 }
 
 export const secondaryButtonClass =
-  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-fill px-4 py-2 font-semibold hover:bg-fill-strong disabled:cursor-wait disabled:opacity-65'
+  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-fill px-4 py-2 font-semibold hover:bg-fill-strong disabled:cursor-wait disabled:opacity-65'
 
 export const buttonIconClass = 'size-5 flex-none'
 

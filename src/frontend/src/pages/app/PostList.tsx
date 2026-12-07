@@ -2,25 +2,29 @@ import { IconPlus } from '@tabler/icons-react'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useLocation } from 'react-router'
 import { ApiError } from '../../api/client.ts'
-import { createStory, listStories, storyImageUrl, type Story } from '../../api/stories.ts'
+import { createPost, listPosts, postImageUrl, type Post } from '../../api/posts.ts'
+import type { NetworkId } from '../../api/profiles.ts'
 import { ErrorMessage, SuccessMessage } from '../../components/Messages.tsx'
 import { buttonClass, buttonIconClass, pageTitleClass } from '../../components/styles.ts'
-import { prepareStoryImage, storyImageHint, storyImageTypes } from './storyImage.ts'
+import { useNetwork } from './networks.ts'
+import { imageTypes, prepareImage } from './postImage.ts'
 
-/** Stories que podem ser usados nas campanhas. */
-function StoryList() {
+/** Stories ou pins que podem ser usados nas campanhas. */
+function PostList() {
+  const network = useNetwork()
+  const isPin = network.id === 'pinterest'
   const message: string | undefined = useLocation().state?.message
   const fileInput = useRef<HTMLInputElement>(null)
-  const [stories, setStories] = useState<Story[]>()
+  const [posts, setPosts] = useState<Post[]>()
   const [showArchived, setShowArchived] = useState(false)
   const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
 
   useEffect(() => {
-    listStories()
-      .then(setStories)
-      .catch(() => setError('Não foi possível carregar os stories. Recarregue a página.'))
-  }, [])
+    listPosts(network.id)
+      .then(setPosts)
+      .catch(() => setError(`Não foi possível carregar os ${network.posts}. Recarregue a página.`))
+  }, [network])
 
   async function handleFiles(event: ChangeEvent<HTMLInputElement>) {
     const files = [...(event.target.files ?? [])]
@@ -29,23 +33,23 @@ function StoryList() {
     setError('')
     for (const [index, file] of files.entries()) {
       setProgress(`Enviando ${index + 1} de ${files.length}…`)
-      const problem = await upload(file)
+      const problem = await upload(network.id, file)
       if (problem) problems.push(`${file.name}: ${problem}`)
     }
     setProgress('')
     setError(problems.join(' '))
-    await listStories().then(setStories, () =>
+    await listPosts(network.id).then(setPosts, () =>
       setError('Não foi possível atualizar a lista. Recarregue a página.'),
     )
   }
 
-  const visible = stories?.filter((story) => story.isArchived === showArchived)
-  const hasArchived = stories?.some((story) => story.isArchived)
+  const visible = posts?.filter((post) => post.isArchived === showArchived)
+  const hasArchived = posts?.some((post) => post.isArchived)
 
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-5xl">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className={pageTitleClass}>Stories</h1>
+        <h1 className={pageTitleClass}>{network.libraryTitle}</h1>
         <button
           className={buttonClass()}
           type="button"
@@ -58,19 +62,20 @@ function StoryList() {
         <input
           ref={fileInput}
           type="file"
-          accept={storyImageTypes}
+          accept={imageTypes}
           multiple
           hidden
           onChange={handleFiles}
         />
       </div>
       <p className="mt-2 mb-6 text-muted">
-        Imagens para usar nas campanhas. {storyImageHint}
+        Imagens para usar nas campanhas. {network.imageHint}
+        {isPin && ' O nome do arquivo vira o título do pin: clique na imagem para trocar.'}
       </p>
 
       {message && <SuccessMessage>{message}</SuccessMessage>}
       <ErrorMessage>{error}</ErrorMessage>
-      {!error && !stories && <p>Carregando stories…</p>}
+      {!error && !posts && <p>Carregando {network.posts}…</p>}
 
       {hasArchived && (
         <label className="mb-5 flex w-fit cursor-pointer items-center gap-3">
@@ -85,22 +90,33 @@ function StoryList() {
       )}
 
       {visible?.length === 0 && (
-        <p>{showArchived ? 'Nenhum story arquivado.' : 'Nenhum story ainda. Adicione as imagens das suas campanhas.'}</p>
+        <p>
+          {showArchived
+            ? `Nenhum ${network.post} arquivado.`
+            : `Nenhum ${network.post} ainda. Adicione as imagens das suas campanhas.`}
+        </p>
       )}
-      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-        {visible?.map((story) => (
-          <li key={story.id}>
-            <Link className="block rounded-xl" to={`/app/instagram/stories/${story.id}`}>
+      {/* Os pins têm alturas diferentes e formam um mural; os stories são todos 9:16. */}
+      <ul
+        className={
+          isPin
+            ? 'columns-2 gap-4 sm:columns-3 lg:columns-4'
+            : 'grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4'
+        }
+      >
+        {visible?.map((post) => (
+          <li key={post.id} className={isPin ? 'mb-5 break-inside-avoid' : ''}>
+            <Link className="block rounded-2xl" to={`${network.libraryPath}/${post.id}`}>
               <img
-                className="aspect-9/16 w-full rounded-xl border border-line bg-black object-contain"
-                src={storyImageUrl(story.id)}
+                className={`w-full rounded-2xl ${isPin ? 'min-h-24 bg-fill' : 'aspect-9/16 border border-line bg-black object-contain'}`}
+                src={postImageUrl(network.id, post.id)}
                 alt=""
-                loading="lazy"
+                loading={isPin ? undefined : 'lazy'}
               />
-              <span className="mt-2 block truncate font-semibold">{story.name}</span>
-              <span className="block truncate text-sm text-muted">
-                {story.currentCampaigns.length > 0
-                  ? story.currentCampaigns.join(', ')
+              <span className="mt-2 block truncate px-1 font-semibold">{post.name}</span>
+              <span className="block truncate px-1 text-sm text-muted">
+                {post.currentCampaigns.length > 0
+                  ? post.currentCampaigns.join(', ')
                   : 'Fora de campanhas vigentes'}
               </span>
             </Link>
@@ -111,16 +127,17 @@ function StoryList() {
   )
 }
 
-/** Retorna o problema do envio, se houver. O nome do arquivo vira o nome do story. */
-async function upload(original: File) {
-  const { file, problem } = await prepareStoryImage(original)
+/** Retorna o problema do envio, se houver. O nome do arquivo vira o nome do story ou o título do pin. */
+async function upload(network: NetworkId, original: File) {
+  const { file, problem } = await prepareImage(original)
   if (!file) return problem
   try {
-    await createStory(file.name.replace(/\.[^.]+$/, '').slice(0, 100) || 'Story', file)
+    const name = file.name.replace(/\.[^.]+$/, '').slice(0, 100) || 'Sem nome'
+    await createPost(network, name, file)
   } catch (reason) {
     const problem = reason instanceof ApiError ? (reason.fields.image ?? reason.detail) : undefined
     return problem ?? 'Não foi possível enviar. Tente de novo.'
   }
 }
 
-export default StoryList
+export default PostList

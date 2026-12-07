@@ -10,12 +10,13 @@ public record PublicationResponse(
     Guid Id,
     string ProfileUsername,
     string? CampaignName,
-    string? StoryName,
+    string? PostName,
     DateTime? PlannedAt,
     DateTime StartedAt,
     DateTime? FinishedAt,
     PublicationStatus Status,
-    string? Error);
+    string? Error,
+    string? ExternalId);
 
 public record PublishingState(bool IsPaused);
 
@@ -28,7 +29,7 @@ public static class PublicationEndpoints
     {
         var group = app.MapGroup("/api").WithTags("Publications").RequireAuthorization();
 
-        group.MapGet("/publications", ListAsync);
+        app.MapGet($"{NetworkRoute.Prefix}/publications", ListAsync).WithTags("Publications").RequireAuthorization();
         group.MapGet("/publishing", async (AppDbContext db, CancellationToken ct) =>
             new PublishingState(await db.PublishingSettings.AnyAsync(s => s.IsPaused, ct)));
         group.MapPut("/admin/publishing", async (PublishingState request, AppDbContext db) =>
@@ -40,16 +41,16 @@ public static class PublicationEndpoints
 
     /// <param name="before">StartedAt do último item da página anterior; a lista vai do mais recente ao mais antigo.</param>
     private static Task<List<PublicationResponse>> ListAsync(
-        DateTimeOffset? before, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)
+        Network network, DateTimeOffset? before, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)
     {
         var userId = principal.GetUserId();
         var limit = before?.UtcDateTime;
         return db.Publications
-            .Where(p => p.Profile.UserId == userId && (limit == null || p.StartedAt < limit))
+            .Where(p => p.Profile.UserId == userId && p.Profile.Network == network && (limit == null || p.StartedAt < limit))
             .OrderByDescending(p => p.StartedAt)
             .Take(PageSize)
             .Select(p => new PublicationResponse(
-                p.Id, p.Profile.Username, p.CampaignName, p.StoryName, p.PlannedAt, p.StartedAt, p.FinishedAt, p.Status, p.Error))
+                p.Id, p.Profile.Username, p.CampaignName, p.PostName, p.PlannedAt, p.StartedAt, p.FinishedAt, p.Status, p.Error, p.ExternalId))
             .ToListAsync(ct);
     }
 }

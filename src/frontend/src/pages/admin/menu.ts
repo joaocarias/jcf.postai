@@ -8,6 +8,7 @@ export const adminMenu: AreaMenu = {
     {
       label: 'Administrativo',
       icon: IconSettings,
+      path: '/admin',
       children: [
         { label: 'Usuários', icon: IconUsers, to: '/admin/usuarios' },
         { label: 'Envios', icon: IconSend, to: '/admin/envios' },

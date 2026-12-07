@@ -53,6 +53,14 @@ public sealed class MediaStorage(IOptions<StorageOptions> options, ILogger<Media
             UseChunkEncoding = false,
         });
 
+    public async Task<byte[]> DownloadAsync(string key)
+    {
+        using var response = await Client.GetObjectAsync(_options.Bucket, key);
+        using var content = new MemoryStream();
+        await response.ResponseStream.CopyToAsync(content);
+        return content.ToArray();
+    }
+
     /// <summary>Link que permite baixar o arquivo sem credenciais até vencer.</summary>
     public Task<string> GetTemporaryUrlAsync(string key, TimeSpan duration) =>
         Client.GetPreSignedURLAsync(new GetPreSignedUrlRequest

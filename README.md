@@ -6,8 +6,8 @@ Post AI
 - `src/frontend`: React + TypeScript (Vite) e Tailwind CSS, servido por nginx, que também encaminha `/api` ao backend
 - `src/backend`: solução .NET 10 (`Jcf.PostAI.slnx`)
   - `Jcf.PostAI.Api`: API ASP.NET Core
-  - `Jcf.PostAI.Worker`: processo que publica os stories das campanhas
-  - `Jcf.PostAI.Core`: o que os dois usam, como banco, regras de campanha, Instagram e armazenamento
+  - `Jcf.PostAI.Worker`: processo que publica os stories e os pins das campanhas
+  - `Jcf.PostAI.Core`: o que os dois usam, como banco, regras de campanha, Instagram, Pinterest e armazenamento
   - `Jcf.PostAI.Tests`: testes
 - `docker-compose.yml`: frontend, backend (a API), worker e Postgres
 
@@ -38,14 +38,26 @@ Admin: http://localhost:8080/login, com `ADMIN_EMAIL` e `ADMIN_PASSWORD`. Esse u
 
 A Meta baixa a imagem do bucket por um link que vale 15 minutos, e o arquivo de um envio avulso é apagado em seguida; os das campanhas ficam guardados. A validade do token do login unificado é a da configuração criada no painel da Meta; quando ele vencer, gere outro. O do login do Instagram vale 60 dias e é renovado ao enviar um story, se tiver mais de 7 dias.
 
-### Campanhas
+## Enviar pins para o Pinterest
 
-O worker roda em um container próprio e usa o mesmo banco da API. Ele verifica as campanhas a cada minuto e publica quando há um story devido. As regras de status, prioridade e horário estão em `Jcf.PostAI.Core/Campaigns/CampaignRules.cs`, no fuso America/Fortaleza:
+1. **App:** com uma conta comercial do Pinterest, crie um app em https://developers.pinterest.com/apps/ e espere a aprovação do acesso Trial.
+2. **Endereço de volta:** no app, em Redirect URIs, cadastre `http://localhost:8080/app/pinterest/conectar` ou, em um servidor, o mesmo caminho no seu domínio com https. Precisa ser idêntico a `PINTEREST_REDIRECT_URI`.
+3. **Servidor:** preencha `PINTEREST_APP_ID` e `PINTEREST_APP_SECRET` no `.env` e rode `docker compose up -d`. O armazenamento `STORAGE_*` é o mesmo dos stories.
+4. **Conexão:** em Pinterest > Perfil, cadastre a conta, clique em "Conectar com o Pinterest" e autorize.
+5. **Envio avulso:** em Pinterest > Post Pin, escolha a pasta, a imagem e os textos.
+6. **Envio automático:** em Pinterest > Pins, adicione as imagens, revise o título de cada uma (começa com o nome do arquivo) e, em Pinterest > Campanhas, crie e habilite uma campanha.
+
+Com o acesso Trial, os pins criados pelo app só aparecem para quem os criou. Para que todos vejam, peça o acesso Standard no site do Pinterest. O acesso à conta vale 30 dias e é renovado ao enviar um pin ou abrir as pastas, se tiver mais de 7 dias; depois de 60 dias sem uso, é preciso conectar de novo.
+
+## Campanhas
+
+O worker roda em um container próprio e usa o mesmo banco da API. Ele verifica as campanhas a cada minuto e publica quando há um story ou pin devido. As regras de status, prioridade e horário estão em `Jcf.PostAI.Core/Campaigns/CampaignRules.cs`, no fuso America/Fortaleza:
 
 - Em cada perfil, publica só a campanha habilitada, dentro do período e do horário, que foi criada por último.
 - O próximo envio sai depois do intervalo dela, contado da última publicação automática do perfil. Envios avulsos não mudam essa conta.
-- Um horário com mais de 15 minutos de atraso é pulado. Um envio que falha é tentado mais uma vez depois de um minuto, exceto se o token venceu, se a conta atingiu o limite ou se o Instagram não confirmou a publicação, caso em que repetir poderia duplicar o story. Se falhar de novo, o próximo sai no horário seguinte, com o story seguinte.
-- Todo envio fica registrado em Instagram > Envios. O admin pode pausar tudo em Administrativo > Envios.
+- Um horário com mais de 15 minutos de atraso é pulado. Um envio que falha é tentado mais uma vez depois de um minuto, exceto se o token venceu, se a conta atingiu o limite ou se a rede não confirmou a publicação, caso em que repetir poderia duplicá-la. Se falhar de novo, o próximo envio sai no horário seguinte, com o item seguinte da lista.
+- No Instagram, a lista recomeça depois do último story. No Pinterest, cada pin sai uma vez e a campanha fica Concluída, a menos que a repetição esteja marcada. Um pin recusado volta no fim da lista; um sem confirmação, não.
+- Todo envio fica registrado em Envios, no menu de cada rede. O admin pode pausar tudo em Administrativo > Envios.
 
 O worker precisa estar ligado nos horários das campanhas. Para acompanhar: `docker compose logs -f worker`. Parar só ele (`docker compose stop worker`) interrompe os envios automáticos sem derrubar o site.
 

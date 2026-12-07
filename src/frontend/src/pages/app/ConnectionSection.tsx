@@ -1,32 +1,23 @@
-import {
-  IconAlertTriangle,
-  IconCheck,
-  IconPlugConnected,
-  IconPlugConnectedX,
-} from '@tabler/icons-react'
-import { useEffect, useRef, useState, type SubmitEvent } from 'react'
+import { IconAlertTriangle, IconCheck, IconPlugConnectedX } from '@tabler/icons-react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
-import { ApiError } from '../../api/client.ts'
-import {
-  connectProfile,
-  disconnectProfile,
-  type InstagramProfile,
-} from '../../api/instagramProfiles.ts'
-import { Field } from '../../components/Field.tsx'
+import { disconnectProfile, type Profile } from '../../api/profiles.ts'
 import { ErrorMessage } from '../../components/Messages.tsx'
-import { buttonClass, buttonIconClass, formClass, secondaryButtonClass } from '../../components/styles.ts'
-import TokenGuide from './TokenGuide.tsx'
+import { buttonIconClass, secondaryButtonClass } from '../../components/styles.ts'
+import InstagramConnect from './InstagramConnect.tsx'
+import { useNetwork } from './networks.ts'
+import PinterestConnect from './PinterestConnect.tsx'
 
 type Props = {
-  profile: InstagramProfile
+  profile: Profile
   onChange: (isConnected: boolean) => void
 }
 
-/** Conecta o perfil à conta do Instagram por um token gerado no painel da Meta. */
+/** Conecta o perfil à conta da rede, do jeito que cada uma exige. */
 function ConnectionSection({ profile, onChange }: Props) {
+  const network = useNetwork()
   const { hash } = useLocation()
   const section = useRef<HTMLElement>(null)
-  const [tokenError, setTokenError] = useState<string>()
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
 
@@ -35,29 +26,16 @@ function ConnectionSection({ profile, onChange }: Props) {
     if (hash === '#conexao') section.current?.scrollIntoView({ behavior: 'instant' })
   }, [hash])
 
-  async function run(action: () => Promise<void>, isConnected: boolean, failure: string) {
-    setTokenError(undefined)
+  async function handleDisconnect() {
     setError('')
     setPending(true)
     try {
-      await action()
-      onChange(isConnected)
-    } catch (reason) {
-      const fieldError = reason instanceof ApiError ? reason.fields.accessToken : undefined
-      if (fieldError) setTokenError(fieldError)
-      else setError(failure)
+      await disconnectProfile(network.id, profile.id)
+      onChange(false)
+    } catch {
+      setError('Não foi possível desconectar. Tente de novo.')
     }
     setPending(false)
-  }
-
-  function handleConnect(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const token = String(new FormData(event.currentTarget).get('accessToken'))
-    void run(
-      () => connectProfile(profile.id, token),
-      true,
-      'Não foi possível conectar. Tente de novo.',
-    )
   }
 
   return (
@@ -68,7 +46,7 @@ function ConnectionSection({ profile, onChange }: Props) {
       aria-labelledby="connection-title"
     >
       <h2 id="connection-title" className="mb-4 text-lg font-bold">
-        Conexão com o Instagram
+        Conexão com o {network.name}
       </h2>
 
       {profile.isConnected ? (
@@ -81,40 +59,24 @@ function ConnectionSection({ profile, onChange }: Props) {
             className={secondaryButtonClass}
             type="button"
             disabled={pending}
-            onClick={() =>
-              run(
-                () => disconnectProfile(profile.id),
-                false,
-                'Não foi possível desconectar. Tente de novo.',
-              )
-            }
+            onClick={handleDisconnect}
           >
             <IconPlugConnectedX className={buttonIconClass} aria-hidden="true" />
             Desconectar
           </button>
         </>
       ) : (
-        <form className={formClass} onSubmit={handleConnect}>
-          <p className="flex gap-2 font-semibold text-danger">
+        <>
+          <p className="mb-5 flex gap-2 font-semibold text-danger">
             <IconAlertTriangle className="mt-[0.15rem] size-5 flex-none" aria-hidden="true" />
-            Falta o token de acesso. Sem ele, não é possível enviar stories para esta conta.
+            A conta não está conectada. Sem isso, não é possível enviar {network.posts} para ela.
           </p>
-          <TokenGuide username={profile.username} />
-          <Field
-            label="Token de acesso"
-            name="accessToken"
-            type="password"
-            autoComplete="off"
-            maxLength={1000}
-            hint="Não é a senha do Instagram. O token é guardado criptografado."
-            error={tokenError}
-            required
-          />
-          <button className={buttonClass()} type="submit" disabled={pending}>
-            <IconPlugConnected className={buttonIconClass} aria-hidden="true" />
-            {pending ? 'Conectando…' : 'Conectar conta'}
-          </button>
-        </form>
+          {network.id === 'pinterest' ? (
+            <PinterestConnect profile={profile} />
+          ) : (
+            <InstagramConnect profile={profile} onConnect={() => onChange(true)} />
+          )}
+        </>
       )}
       <ErrorMessage>{error}</ErrorMessage>
     </section>

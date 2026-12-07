@@ -8,6 +8,10 @@ public enum CampaignStatus
 {
     Ended,
     Disabled,
+
+    /// <summary>Publicou a lista inteira e não recomeça.</summary>
+    Completed,
+
     Scheduled,
     OutsideHours,
     Waiting,
@@ -26,6 +30,7 @@ public static class CampaignRules
         var today = DateOnly.FromDateTime(now);
         if (today > campaign.EndDate) return CampaignStatus.Ended;
         if (!campaign.IsEnabled) return CampaignStatus.Disabled;
+        if (campaign.IsCompleted) return CampaignStatus.Completed;
         if (today < campaign.StartDate) return CampaignStatus.Scheduled;
         if (!IsOpen(campaign, now)) return CampaignStatus.OutsideHours;
         return sameProfile.Any(other => IsOpen(other, now) && IsNewer(other, campaign))
@@ -60,7 +65,7 @@ public static class CampaignRules
         !campaign.IsEnabled || campaign.EndDate < today
             ? []
             : sameProfile.Where(other =>
-                other.IsEnabled && other.EndDate >= today && IsNewer(campaign, other)
+                other.IsEnabled && !other.IsCompleted && other.EndDate >= today && IsNewer(campaign, other)
                 && other.StartDate <= campaign.EndDate && campaign.StartDate <= other.EndDate
                 && other.StartTime <= campaign.EndTime && campaign.StartTime <= other.EndTime);
 
@@ -70,6 +75,7 @@ public static class CampaignRules
         // O minuto final é inclusivo: uma janela até 21:00 ainda vale às 21:00:59.
         var minute = new TimeOnly(now.Hour, now.Minute);
         return campaign.IsEnabled
+            && !campaign.IsCompleted
             && campaign.StartDate <= today && today <= campaign.EndDate
             && campaign.StartTime <= minute && minute <= campaign.EndTime;
     }
