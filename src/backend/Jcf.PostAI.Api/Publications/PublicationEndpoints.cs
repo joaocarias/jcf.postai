@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Jcf.PostAI.Api.Auth;
+using Jcf.PostAI.Core.Campaigns;
 using Jcf.PostAI.Core.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -39,14 +40,23 @@ public static class PublicationEndpoints
         }).RequireAuthorization(policy => policy.RequireRole(RoleNames.Admin));
     }
 
+    /// <param name="date">Dia do envio, no fuso da loja; nulo traz todos.</param>
     /// <param name="before">StartedAt do último item da página anterior; a lista vai do mais recente ao mais antigo.</param>
     private static Task<List<PublicationResponse>> ListAsync(
-        Network network, DateTimeOffset? before, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)
+        Network network, DateOnly? date, DateTimeOffset? before, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)
     {
         var userId = principal.GetUserId();
         var limit = before?.UtcDateTime;
-        return db.Publications
-            .Where(p => p.Profile.UserId == userId && p.Profile.Network == network && (limit == null || p.StartedAt < limit))
+        var publications = db.Publications
+            .Where(p => p.Profile.UserId == userId && p.Profile.Network == network && (limit == null || p.StartedAt < limit));
+        if (date is { } day)
+        {
+            var start = StoreClock.ToUtc(day.ToDateTime(TimeOnly.MinValue));
+            var end = StoreClock.ToUtc(day.ToDateTime(TimeOnly.MaxValue));
+            // O mesmo horário que aparece na tela: o previsto ou, em envio avulso, o do envio.
+            publications = publications.Where(p => (p.PlannedAt ?? p.StartedAt) >= start && (p.PlannedAt ?? p.StartedAt) <= end);
+        }
+        return publications
             .OrderByDescending(p => p.StartedAt)
             .Take(PageSize)
             .Select(p => new PublicationResponse(

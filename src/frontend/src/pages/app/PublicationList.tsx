@@ -7,13 +7,14 @@ import {
   IconRefresh,
   type Icon,
 } from '@tabler/icons-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   listPublications,
   publicationsPageSize,
   type Publication,
   type PublicationStatus,
 } from '../../api/publications.ts'
+import { Field } from '../../components/Field.tsx'
 import { ErrorMessage } from '../../components/Messages.tsx'
 import {
   buttonIconClass,
@@ -22,7 +23,7 @@ import {
   secondaryButtonClass,
 } from '../../components/styles.ts'
 import { useNetwork } from './networks.ts'
-import { formatDateTime, formatTime } from './storeTime.ts'
+import { formatDate, formatDateTime, formatTime, storeToday } from './storeTime.ts'
 
 const statuses: Record<PublicationStatus, { label: string; icon: Icon; className: string }> = {
   Publishing: { label: 'Enviando', icon: IconClock, className: 'text-muted' },
@@ -34,29 +35,47 @@ const statuses: Record<PublicationStatus, { label: string; icon: Icon; className
 /** Histórico dos envios da rede, das campanhas e avulsos. */
 function PublicationList() {
   const network = useNetwork()
+  // Vazia mostra todos os dias.
+  const [date, setDate] = useState(storeToday)
+  const latestRequest = useRef(0)
   const [publications, setPublications] = useState<Publication[]>()
   const [hasMore, setHasMore] = useState(false)
   const [pending, setPending] = useState(true)
   const [error, setError] = useState('')
 
   const load = useCallback(
-    (previous: Publication[]) =>
-      listPublications(network.id, previous.at(-1)?.startedAt)
-        .then((page) => {
-          setPublications([...previous, ...page])
-          setHasMore(page.length === publicationsPageSize)
-        })
-        .catch(() => setError('Não foi possível carregar os envios. Tente de novo.'))
-        .finally(() => setPending(false)),
-    [network.id],
+    (previous: Publication[]) => {
+      // Ao trocar de data, a resposta da anterior pode chegar por último e precisa ser ignorada.
+      const current = ++latestRequest.current
+      const ifLatest = (update: () => void) => current === latestRequest.current && update()
+      listPublications(network.id, date, previous.at(-1)?.startedAt)
+        .then((page) =>
+          ifLatest(() => {
+            setPublications([...previous, ...page])
+            setHasMore(page.length === publicationsPageSize)
+          }),
+        )
+        .catch(() => ifLatest(() => setError('Não foi possível carregar os envios. Tente de novo.')))
+        .finally(() => ifLatest(() => setPending(false)))
+    },
+    [network.id, date],
   )
 
-  useEffect(() => void load([]), [load])
+  useEffect(() => load([]), [load])
 
   function handleLoad(previous: Publication[]) {
     setPending(true)
     setError('')
-    void load(previous)
+    load(previous)
+  }
+
+  function changeDate(value: string) {
+    if (value === date) return
+    setDate(value)
+    setPublications(undefined)
+    setHasMore(false)
+    setPending(true)
+    setError('')
   }
 
   return (
@@ -74,11 +93,32 @@ function PublicationList() {
         </button>
       </div>
 
+      <div className="mb-4 flex flex-wrap items-end gap-3">
+        <div className="w-48">
+          <Field
+            label="Data do envio"
+            name="date"
+            type="date"
+            value={date}
+            onChange={(event) => changeDate(event.target.value)}
+          />
+        </div>
+        <button
+          className={`${secondaryButtonClass} py-3`}
+          type="button"
+          onClick={() => changeDate(date ? '' : storeToday())}
+        >
+          {date ? 'Ver todas as datas' : 'Ver só hoje'}
+        </button>
+      </div>
+
       <ErrorMessage>{error}</ErrorMessage>
       {!publications && !error && <p>Carregando envios…</p>}
       {publications?.length === 0 && (
         <p>
-          Nenhum envio ainda. Os {network.posts} das campanhas e do {network.sendTitle} aparecem aqui.
+          {date
+            ? `Nenhum envio em ${formatDate(date)}.`
+            : `Nenhum envio ainda. Os ${network.posts} das campanhas e do ${network.sendTitle} aparecem aqui.`}
         </p>
       )}
 
