@@ -40,11 +40,11 @@ A Meta baixa a imagem do bucket por um link que vale 15 minutos, e o arquivo de 
 
 ### Campanhas
 
-O worker roda em um container próprio e usa o mesmo banco da API. Ele verifica as campanhas a cada 20 segundos e publica quando há um story devido. As regras de status, prioridade e horário estão em `Jcf.PostAI.Core/Campaigns/CampaignRules.cs`, no fuso America/Fortaleza:
+O worker roda em um container próprio e usa o mesmo banco da API. Ele verifica as campanhas a cada minuto e publica quando há um story devido. As regras de status, prioridade e horário estão em `Jcf.PostAI.Core/Campaigns/CampaignRules.cs`, no fuso America/Fortaleza:
 
 - Em cada perfil, publica só a campanha habilitada, dentro do período e do horário, que foi criada por último.
 - O próximo envio sai depois do intervalo dela, contado da última publicação automática do perfil. Envios avulsos não mudam essa conta.
-- Um horário com mais de 15 minutos de atraso é pulado. Um envio que falha não é repetido; o próximo sai no horário seguinte, com o story seguinte.
+- Um horário com mais de 15 minutos de atraso é pulado. Um envio que falha é tentado mais uma vez depois de um minuto, exceto se o token venceu, se a conta atingiu o limite ou se o Instagram não confirmou a publicação, caso em que repetir poderia duplicar o story. Se falhar de novo, o próximo sai no horário seguinte, com o story seguinte.
 - Todo envio fica registrado em Instagram > Envios. O admin pode pausar tudo em Administrativo > Envios.
 
 O worker precisa estar ligado nos horários das campanhas. Para acompanhar: `docker compose logs -f worker`. Parar só ele (`docker compose stop worker`) interrompe os envios automáticos sem derrubar o site.

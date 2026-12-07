@@ -137,17 +137,30 @@ public class InstagramClient(HttpClient http, IConfiguration configuration)
             {
                 return document.RootElement.Clone();
             }
+            if (isPublishing)
+            {
+                // Um erro interno do Instagram (5xx) não garante que o story deixou de sair.
+                ThrowIfServerError(response);
+            }
             throw ToException(document.RootElement);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
-            // Sem resposta ao pedido de publicar, não dá para saber se o story saiu.
+            // Sem resposta clara ao pedido de publicar, não dá para saber se o story saiu.
             throw new InstagramException(
                 isPublishing
                     ? "O Instagram não confirmou a publicação. Confira na conta se o story apareceu antes de enviar de novo."
                     : "Não foi possível falar com o Instagram. Tente de novo em instantes.",
                 isUnconfirmed: isPublishing,
                 inner: ex);
+        }
+    }
+
+    private static void ThrowIfServerError(HttpResponseMessage response)
+    {
+        if ((int)response.StatusCode >= 500)
+        {
+            response.EnsureSuccessStatusCode();
         }
     }
 

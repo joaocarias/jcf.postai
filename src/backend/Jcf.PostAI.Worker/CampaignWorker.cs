@@ -10,11 +10,10 @@ namespace Jcf.PostAI.Worker;
 /// <summary>Verifica de tempos em tempos as campanhas ativas e publica os stories devidos.</summary>
 public class CampaignWorker(IServiceScopeFactory scopes, StoreClock clock, ILogger<CampaignWorker> logger) : BackgroundService
 {
-    // Menor que um minuto para não perder o minuto final de uma janela.
-    private static readonly TimeSpan CheckInterval = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(1);
 
     // Bem acima do tempo máximo de um envio.
-    private static readonly TimeSpan InterruptedAfter = TimeSpan.FromMinutes(20);
+    private static readonly TimeSpan InterruptedAfter = TimeSpan.FromMinutes(30);
 
     /// <summary>Envios em andamento, um por perfil; um envio demorado não atrasa os outros perfis.</summary>
     private readonly ConcurrentDictionary<Guid, Task> _running = new();
@@ -22,11 +21,10 @@ public class CampaignWorker(IServiceScopeFactory scopes, StoreClock clock, ILogg
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         logger.LogInformation("Worker de campanhas iniciado; verifica a cada {Seconds} segundos", CheckInterval.TotalSeconds);
-        using var timer = new PeriodicTimer(CheckInterval);
         var isDatabaseReady = false;
         try
         {
-            do
+            while (true)
             {
                 try
                 {
@@ -41,8 +39,8 @@ public class CampaignWorker(IServiceScopeFactory scopes, StoreClock clock, ILogg
                     // Uma queda do banco, por exemplo, não pode encerrar o worker.
                     logger.LogError(ex, "Falha ao verificar as campanhas");
                 }
+                await Task.Delay(GetTimeUntilNextCheck(), stoppingToken);
             }
-            while (await timer.WaitForNextTickAsync(stoppingToken));
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
@@ -50,6 +48,12 @@ public class CampaignWorker(IServiceScopeFactory scopes, StoreClock clock, ILogg
             await Task.WhenAll(_running.Values);
         }
     }
+
+    /// <summary>
+    /// Verifica sempre no começo do minuto: os stories saem no horário e o minuto final de uma janela não é pulado.
+    /// </summary>
+    private TimeSpan GetTimeUntilNextCheck() =>
+        CheckInterval - TimeSpan.FromTicks(clock.UtcNow.Ticks % CheckInterval.Ticks);
 
     /// <summary>Quem aplica as migrations é a API; o worker só espera por elas.</summary>
     private async Task<bool> IsDatabaseReadyAsync(CancellationToken ct)
@@ -91,11 +95,11 @@ public class CampaignWorker(IServiceScopeFactory scopes, StoreClock clock, ILogg
         }
         foreach (var profileId in profileIds.Where(id => !_running.ContainsKey(id)))
         {
-            _running[profileId] = RunProfileAsync(profileId);
+            _running[profileId] = RunProfileAsync(profileId, ct);
         }
     }
 
-    private async Task RunProfileAsync(Guid profileId)
+    private async Task RunProfileAsync(Guid profileId, CancellationToken stopping)
     {
         try
         {
@@ -103,7 +107,8 @@ public class CampaignWorker(IServiceScopeFactory scopes, StoreClock clock, ILogg
             await PublishIfDueAsync(
                 profileId,
                 scope.ServiceProvider.GetRequiredService<AppDbContext>(),
-                scope.ServiceProvider.GetRequiredService<StoryPublisher>());
+                scope.ServiceProvider.GetRequiredService<StoryPublisher>(),
+                stopping);
         }
         catch (Exception ex)
         {
@@ -111,7 +116,7 @@ public class CampaignWorker(IServiceScopeFactory scopes, StoreClock clock, ILogg
         }
     }
 
-    private async Task PublishIfDueAsync(Guid profileId, AppDbContext db, StoryPublisher publisher)
+    private async Task PublishIfDueAsync(Guid profileId, AppDbContext db, StoryPublisher publisher, CancellationToken stopping)
     {
         var now = clock.Now;
         var campaigns = await db.Campaigns
@@ -169,7 +174,7 @@ public class CampaignWorker(IServiceScopeFactory scopes, StoreClock clock, ILogg
             return;
         }
 
-        await publisher.PublishAsync(campaign.Profile, item!.Story.ImageKey, publication);
+        await publisher.PublishAsync(campaign.Profile, item!.Story.ImageKey, publication, retryOnFailure: true, stopping);
         if (publication.Status == PublicationStatus.Published)
         {
             await db.CampaignStories

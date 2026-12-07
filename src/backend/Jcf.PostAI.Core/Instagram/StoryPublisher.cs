@@ -3,6 +3,7 @@ using Amazon.Runtime;
 using Jcf.PostAI.Core.Data;
 using Jcf.PostAI.Core.Storage;
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace Jcf.PostAI.Core.Instagram;
@@ -16,6 +17,8 @@ public class StoryPublisher(
     // O token do login do Instagram vale 60 dias; renovar com folga mantém ativa a conta que publica de vez em quando.
     private static readonly TimeSpan TokenRefreshAge = TimeSpan.FromDays(7);
 
+    private static readonly TimeSpan RetryDelay = TimeSpan.FromMinutes(1);
+
     /// <summary>Motivo que impede qualquer envio para o perfil, ou nulo se ele pode publicar.</summary>
     public string? FindObstacle(InstagramProfile profile)
     {
@@ -27,7 +30,10 @@ public class StoryPublisher(
     }
 
     /// <param name="publication">Registro já gravado. O resultado é salvo nele, inclusive em caso de falha.</param>
-    public async Task PublishAsync(InstagramProfile profile, string imageKey, Publication publication)
+    /// <param name="retryOnFailure">Tenta mais uma vez, um minuto depois, se o envio de uma campanha falhar.</param>
+    /// <param name="stopping">Desiste da nova tentativa se o sistema estiver parando. Um envio em andamento termina.</param>
+    public async Task PublishAsync(
+        InstagramProfile profile, string imageKey, Publication publication, bool retryOnFailure = false, CancellationToken stopping = default)
     {
         try
         {
@@ -38,8 +44,21 @@ public class StoryPublisher(
             }
             else
             {
-                var url = await storage.GetTemporaryUrlAsync(imageKey, ImageUrlDuration);
-                await instagram.PublishImageStoryAsync(profile.InstagramUserId!, token, url);
+                try
+                {
+                    await SendAsync(profile, token, imageKey);
+                }
+                // Sem confirmação, o story pode ter saído, e repetir o publicaria duas vezes.
+                catch (InstagramException ex) when (retryOnFailure && !ex.IsInvalidToken && !ex.IsUnconfirmed)
+                {
+                    logger.LogWarning(ex, "Falha ao publicar story do perfil {ProfileId}; nova tentativa em {Delay}", profile.Id, RetryDelay);
+                    await Task.Delay(RetryDelay, stopping).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                    if (stopping.IsCancellationRequested || !await CanStillPublishAsync(publication))
+                    {
+                        throw;
+                    }
+                    await SendAsync(profile, token, imageKey);
+                }
                 publication.Finish(PublicationStatus.Published);
             }
         }
@@ -67,6 +86,17 @@ public class StoryPublisher(
         await db.SaveChangesAsync();
         logger.LogInformation("Envio {PublicationId} do perfil {ProfileId}: {Status}", publication.Id, profile.Id, publication.Status);
     }
+
+    private async Task SendAsync(InstagramProfile profile, string token, string imageKey)
+    {
+        var url = await storage.GetTemporaryUrlAsync(imageKey, ImageUrlDuration);
+        await instagram.PublishImageStoryAsync(profile.InstagramUserId!, token, url);
+    }
+
+    /// <summary>Durante a espera, o admin pode ter pausado os envios, ou a pessoa, desabilitado a campanha.</summary>
+    private async Task<bool> CanStillPublishAsync(Publication publication) =>
+        !await db.PublishingSettings.AnyAsync(s => s.IsPaused)
+        && await db.Campaigns.AnyAsync(c => c.Id == publication.CampaignId && c.IsEnabled);
 
     private async Task<bool> HasReachedLimitAsync(InstagramProfile profile, string token)
     {
