@@ -1,4 +1,4 @@
-import { IconHome, IconSettings, IconUsers } from '@tabler/icons-react'
+import { IconHome, IconSend, IconSettings, IconUsers } from '@tabler/icons-react'
 import type { AreaMenu } from '../../components/area/Sidebar.tsx'
 
 export const adminMenu: AreaMenu = {
@@ -8,7 +8,10 @@ export const adminMenu: AreaMenu = {
     {
       label: 'Administrativo',
       icon: IconSettings,
-      children: [{ label: 'Usuários', icon: IconUsers, to: '/admin/usuarios' }],
+      children: [
+        { label: 'Usuários', icon: IconUsers, to: '/admin/usuarios' },
+        { label: 'Envios', icon: IconSend, to: '/admin/envios' },
+      ],
     },
   ],
 }

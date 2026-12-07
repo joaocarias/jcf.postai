@@ -166,7 +166,7 @@ function UserForm() {
         <DeleteAction
           label="Excluir usuário"
           name={user.name}
-          consequence="A conta e os perfis do Instagram cadastrados por ela são removidos e não podem ser recuperados."
+          consequence="A conta, os perfis do Instagram, os stories e as campanhas dela são removidos e não podem ser recuperados."
           disabled={pending}
           onConfirm={handleDelete}
         />

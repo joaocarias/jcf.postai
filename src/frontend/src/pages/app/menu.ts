@@ -1,6 +1,8 @@
 import {
   IconBrandInstagram,
+  IconHistory,
   IconHome,
+  IconPhoto,
   IconPhotoUp,
   IconSpeakerphone,
   IconUserSquareRounded,
@@ -17,7 +19,9 @@ export const appMenu: AreaMenu = {
       children: [
         { label: 'Perfil', icon: IconUserSquareRounded, to: '/app/instagram/perfil' },
         { label: 'Post Story', icon: IconPhotoUp, to: '/app/instagram/post-story' },
+        { label: 'Stories', icon: IconPhoto, to: '/app/instagram/stories' },
         { label: 'Campanhas', icon: IconSpeakerphone, to: '/app/instagram/campanhas' },
+        { label: 'Envios', icon: IconHistory, to: '/app/instagram/envios' },
       ],
     },
   ],

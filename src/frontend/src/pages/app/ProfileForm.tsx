@@ -154,7 +154,7 @@ function ProfileForm() {
         <DeleteAction
           label="Excluir perfil"
           name={`@${profile.username}`}
-          consequence="O cadastro é removido do Post AI e não pode ser recuperado. Nada muda no Instagram."
+          consequence="O cadastro, as campanhas e o histórico de envios deste perfil são removidos do Post AI e não podem ser recuperados. Nada muda no Instagram."
           disabled={pending}
           onConfirm={handleDelete}
         />

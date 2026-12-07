@@ -1,5 +1,15 @@
 name: jcf-postai
 
+# Configuração comum à API e ao worker, que usam o mesmo banco.
+x-backend-environment: &backend-environment
+  Instagram__TokenKey: ${INSTAGRAM_TOKEN_KEY:?defina INSTAGRAM_TOKEN_KEY no .env}
+  Storage__ServiceUrl: ${STORAGE_SERVICE_URL:-}
+  Storage__Region: ${STORAGE_REGION:-auto}
+  Storage__Bucket: ${STORAGE_BUCKET:-}
+  Storage__AccessKey: ${STORAGE_ACCESS_KEY:-}
+  Storage__SecretKey: ${STORAGE_SECRET_KEY:-}
+  ConnectionStrings__Default: Host=db;Port=5432;Database=${POSTGRES_DB:-postai};Username=${POSTGRES_USER:-postai};Password=${POSTGRES_PASSWORD}
+
 services:
   db:
     image: postgres:18-alpine
@@ -20,19 +30,30 @@ services:
 
   backend:
     image: jcf.postai/backend
-    build: ./src/backend
+    build:
+      context: ./src/backend
+      target: api
     restart: unless-stopped
     environment:
+      <<: *backend-environment
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       Admin__Email: ${ADMIN_EMAIL:?defina ADMIN_EMAIL no .env}
       Admin__Password: ${ADMIN_PASSWORD:?defina ADMIN_PASSWORD no .env}
-      Instagram__TokenKey: ${INSTAGRAM_TOKEN_KEY:?defina INSTAGRAM_TOKEN_KEY no .env}
-      Storage__ServiceUrl: ${STORAGE_SERVICE_URL:-}
-      Storage__Region: ${STORAGE_REGION:-auto}
-      Storage__Bucket: ${STORAGE_BUCKET:-}
-      Storage__AccessKey: ${STORAGE_ACCESS_KEY:-}
-      Storage__SecretKey: ${STORAGE_SECRET_KEY:-}
-      ConnectionStrings__Default: Host=db;Port=5432;Database=${POSTGRES_DB:-postai};Username=${POSTGRES_USER:-postai};Password=${POSTGRES_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    image: jcf.postai/worker
+    build:
+      context: ./src/backend
+      target: worker
+    restart: unless-stopped
+    # Deixa terminar um envio em andamento antes de parar.
+    stop_grace_period: 200s
+    environment:
+      <<: *backend-environment
+      DOTNET_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
     depends_on:
       db:
         condition: service_healthy

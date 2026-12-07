@@ -6,9 +6,8 @@ import { listProfiles, publishStory, type InstagramProfile } from '../../api/ins
 import { Field, SelectField } from '../../components/Field.tsx'
 import { ErrorMessage, SuccessMessage } from '../../components/Messages.tsx'
 import { buttonClass, buttonIconClass, formClass, pageTitleClass } from '../../components/styles.ts'
+import { storyImageHint, validateStoryImage } from './storyImage.ts'
 import StoryPreview from './StoryPreview.tsx'
-
-const maxBytes = 8 * 1024 * 1024
 
 /** Envia um story avulso, sem campanha. */
 function PostStory() {
@@ -38,7 +37,7 @@ function PostStory() {
 
   function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
-    const problem = file && validate(file)
+    const problem = file && validateStoryImage(file)
     setError('')
     setMessage('')
     setImageError(problem)
@@ -116,7 +115,7 @@ function PostStory() {
               name="image"
               type="file"
               accept="image/jpeg"
-              hint="JPEG de até 8 MB. O formato ideal é vertical, 1080 × 1920."
+              hint={storyImageHint}
               error={imageError}
               disabled={pending}
               onChange={handleImageChange}
@@ -135,11 +134,6 @@ function PostStory() {
       <ErrorMessage>{error}</ErrorMessage>
     </div>
   )
-}
-
-function validate(file: File) {
-  if (file.type !== 'image/jpeg') return 'Envie uma imagem JPEG.'
-  if (file.size > maxBytes) return 'A imagem precisa ter no máximo 8 MB.'
 }
 
 export default PostStory

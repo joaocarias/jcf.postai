@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Jcf.PostAI.Api/Jcf.PostAI.Api.csproj" />
+  <Project Path="Jcf.PostAI.Core/Jcf.PostAI.Core.csproj" />
+  <Project Path="Jcf.PostAI.Tests/Jcf.PostAI.Tests.csproj" />
+  <Project Path="Jcf.PostAI.Worker/Jcf.PostAI.Worker.csproj" />
+</Solution>
