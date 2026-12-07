@@ -1,4 +1,4 @@
-import { IconArrowDown, IconArrowUp, IconX } from '@tabler/icons-react'
+import { IconArrowDown, IconArrowUp, IconPlus, IconX } from '@tabler/icons-react'
 import { Link } from 'react-router'
 import type { CampaignStory } from '../../api/campaigns.ts'
 import { storyImageUrl, type Story } from '../../api/stories.ts'
@@ -29,7 +29,14 @@ function StoryPicker({ stories, saved, value, error, onChange }: Props) {
 
   return (
     <fieldset className="w-full min-w-0">
-      <legend className="font-semibold">Stories, na ordem de publicação</legend>
+      <legend className="font-semibold">
+        Serão publicados, nesta ordem{value.length > 0 && ` (${value.length})`}
+      </legend>
+      <p className="mt-1 text-sm text-muted">
+        {value.length > 0
+          ? 'Sai um story por vez, a cada intervalo. Depois do último, a lista recomeça.'
+          : 'Nenhum story nesta campanha ainda.'}
+      </p>
       {error && <p className="mt-1 text-sm font-semibold text-danger">{error}</p>}
 
       <ol className="mt-2">
@@ -94,7 +101,10 @@ function StoryPicker({ stories, saved, value, error, onChange }: Props) {
 
       {available.length > 0 && (
         <>
-          <p className="mt-4 mb-2 text-sm text-muted">Clique em um story para adicionar ao fim da lista.</p>
+          <h2 className="mt-8 font-semibold">Fora desta campanha ({available.length})</h2>
+          <p className="mt-1 mb-3 text-sm text-muted">
+            Não serão publicados. Clique em um para adicionar ao fim da lista acima.
+          </p>
           <ul className="flex gap-3 overflow-x-auto p-1">
             {available.map((story) => (
               <li key={story.id} className="w-20 flex-none">
@@ -104,12 +114,17 @@ function StoryPicker({ stories, saved, value, error, onChange }: Props) {
                   aria-label={`Adicionar ${story.name}`}
                   onClick={() => onChange([...value, story.id])}
                 >
-                  <img
-                    className="aspect-9/16 w-full rounded-lg border border-line bg-black object-contain"
-                    src={storyImageUrl(story.id)}
-                    alt=""
-                    loading="lazy"
-                  />
+                  <span className="relative block">
+                    <img
+                      className="aspect-9/16 w-full rounded-lg border border-line bg-black object-contain"
+                      src={storyImageUrl(story.id)}
+                      alt=""
+                      loading="lazy"
+                    />
+                    <span className="absolute right-1 bottom-1 rounded-full bg-brand p-1 text-white">
+                      <IconPlus className="size-4" aria-hidden="true" />
+                    </span>
+                  </span>
                   <span className="mt-1 block truncate">{story.name}</span>
                 </button>
               </li>
