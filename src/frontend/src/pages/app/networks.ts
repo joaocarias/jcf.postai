@@ -51,7 +51,11 @@ export const pinterest: Network = {
     'JPEG ou PNG de até 8 MB. O formato ideal é vertical, 1000 × 1500. O PNG vira JPEG, e as partes transparentes ficam brancas.',
 }
 
-export const networks = [instagram, pinterest]
+/**
+ * Redes disponíveis no menu, na home e nos endereços.
+ * O Pinterest está oculto por enquanto; para mostrar de novo, inclua `pinterest` aqui.
+ */
+export const networks = [instagram]
 
 export const NetworkContext = createContext(instagram)
 
