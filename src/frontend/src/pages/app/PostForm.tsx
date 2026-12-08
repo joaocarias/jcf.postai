@@ -5,7 +5,7 @@ import { ApiError, type FieldErrors } from '../../api/client.ts'
 import { listPosts, postImageUrl, replacePostImage, updatePost, type Post } from '../../api/posts.ts'
 import ConfirmDialog from '../../components/ConfirmDialog.tsx'
 import { Field } from '../../components/Field.tsx'
-import { ErrorMessage } from '../../components/Messages.tsx'
+import { ErrorMessage, WarningMessage } from '../../components/Messages.tsx'
 import {
   buttonClass,
   buttonIconClass,
@@ -119,6 +119,7 @@ function PostForm() {
               disabled={pending || isPreparing}
               onChange={chooseImage}
             />
+            <WarningMessage>{image?.warning}</WarningMessage>
             {post.currentCampaigns.length > 0 && (
               <p>
                 Usado em: <strong>{post.currentCampaigns.join(', ')}</strong>. A mudança vale para

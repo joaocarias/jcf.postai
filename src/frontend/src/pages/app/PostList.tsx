@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../../api/client.ts'
 import { createPost, listPosts, postImageUrl, type Post } from '../../api/posts.ts'
 import type { NetworkId } from '../../api/profiles.ts'
-import { ErrorMessage, SuccessMessage } from '../../components/Messages.tsx'
+import { ErrorMessage, SuccessMessage, WarningMessage } from '../../components/Messages.tsx'
 import { buttonClass, buttonIconClass, pageTitleClass } from '../../components/styles.ts'
 import { linkHost } from './linkHost.ts'
 import { useNetwork } from './networks.ts'
@@ -21,6 +21,7 @@ function PostList() {
   const [showArchived, setShowArchived] = useState(false)
   const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
+  const [warning, setWarning] = useState('')
 
   useEffect(() => {
     listPosts(network.id)
@@ -32,12 +33,15 @@ function PostList() {
     const files = [...(event.target.files ?? [])]
     event.target.value = '' // permite escolher o mesmo arquivo de novo
     const problems: string[] = []
+    const warnings: string[] = []
     let createdId = ''
     setError('')
+    setWarning('')
     for (const [index, file] of files.entries()) {
       setProgress(`Enviando ${index + 1} de ${files.length}…`)
       const result = await upload(network.id, file)
       if (result.problem) problems.push(`${file.name}: ${result.problem}`)
+      if (result.warning) warnings.push(`${file.name}: ${result.warning}`)
       createdId = result.id ?? createdId
     }
     if (isPin && files.length === 1 && createdId) {
@@ -47,6 +51,7 @@ function PostList() {
     }
     setProgress('')
     setError(problems.join(' '))
+    setWarning(warnings.join(' '))
     await listPosts(network.id).then(setPosts, () =>
       setError('Não foi possível atualizar a lista. Recarregue a página.'),
     )
@@ -84,6 +89,9 @@ function PostList() {
 
       {message && <SuccessMessage>{message}</SuccessMessage>}
       <ErrorMessage>{error}</ErrorMessage>
+      <div className={warning && 'mb-6'}>
+        <WarningMessage>{warning}</WarningMessage>
+      </div>
       {!error && !posts && <p>Carregando {network.posts}…</p>}
 
       {hasArchived && (
@@ -147,12 +155,12 @@ function PostList() {
 async function upload(
   network: NetworkId,
   original: File,
-): Promise<{ id?: string; problem?: string }> {
-  const { file, problem } = await prepareImage(original)
+): Promise<{ id?: string; warning?: string; problem?: string }> {
+  const { file, warning, problem } = await prepareImage(original, network)
   if (!file) return { problem }
   try {
     const name = file.name.replace(/\.[^.]+$/, '').slice(0, 100) || 'Sem nome'
-    return { id: await createPost(network, name, file) }
+    return { id: await createPost(network, name, file), warning }
   } catch (reason) {
     const problem = reason instanceof ApiError ? (reason.fields.image ?? reason.detail) : undefined
     return { problem: problem ?? 'Não foi possível enviar. Tente de novo.' }

@@ -19,9 +19,6 @@ export type Network = {
   imageHint: string
 }
 
-const imageHint = (size: string) =>
-  `JPEG ou PNG de até 8 MB. O formato ideal é vertical, ${size}. O PNG vira JPEG, e as partes transparentes ficam brancas.`
-
 export const instagram: Network = {
   id: 'instagram',
   name: 'Instagram',
@@ -34,7 +31,8 @@ export const instagram: Network = {
   sendPath: '/app/instagram/post-story',
   libraryTitle: 'Stories',
   libraryPath: '/app/instagram/stories',
-  imageHint: imageHint('1080 × 1920'),
+  imageHint:
+    'JPEG ou PNG. O ideal é 1080 × 1920. Em outra medida, a imagem aparece inteira no centro, com um fundo desfocado dela mesma. Partes transparentes ficam brancas.',
 }
 
 export const pinterest: Network = {
@@ -49,7 +47,8 @@ export const pinterest: Network = {
   sendPath: '/app/pinterest/post-pin',
   libraryTitle: 'Pins',
   libraryPath: '/app/pinterest/pins',
-  imageHint: imageHint('1000 × 1500'),
+  imageHint:
+    'JPEG ou PNG de até 8 MB. O formato ideal é vertical, 1000 × 1500. O PNG vira JPEG, e as partes transparentes ficam brancas.',
 }
 
 export const networks = [instagram, pinterest]

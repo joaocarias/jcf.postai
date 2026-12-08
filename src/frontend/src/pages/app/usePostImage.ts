@@ -1,9 +1,11 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
+import { useNetwork } from './networks.ts'
 import { prepareImage } from './postImage.ts'
 
 /** Imagem escolhida em um campo de arquivo, pronta para enviar e com endereço para a prévia. */
 export function usePostImage() {
-  const [image, setImage] = useState<{ file: File; url: string }>()
+  const network = useNetwork()
+  const [image, setImage] = useState<{ file: File; url: string; warning?: string }>()
   const [imageError, setImageError] = useState<string>()
   const [isPreparing, setIsPreparing] = useState(false)
 
@@ -16,9 +18,9 @@ export function usePostImage() {
     setImageError(undefined)
     if (!original) return
     setIsPreparing(true)
-    const { file, problem } = await prepareImage(original)
+    const { file, warning, problem } = await prepareImage(original, network.id)
     setImageError(problem)
-    setImage(file && { file, url: URL.createObjectURL(file) })
+    setImage(file && { file, url: URL.createObjectURL(file), warning })
     setIsPreparing(false)
   }
 

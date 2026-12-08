@@ -5,7 +5,7 @@ import { ApiError, type FieldErrors } from '../../api/client.ts'
 import type { Board } from '../../api/pinterest.ts'
 import { listProfiles, publishPost, type Profile } from '../../api/profiles.ts'
 import { Field, SelectField } from '../../components/Field.tsx'
-import { ErrorMessage, SuccessMessage } from '../../components/Messages.tsx'
+import { ErrorMessage, SuccessMessage, WarningMessage } from '../../components/Messages.tsx'
 import { buttonClass, buttonIconClass, formClass, pageTitleClass } from '../../components/styles.ts'
 import BoardSelect from './BoardSelect.tsx'
 import { useNetwork } from './networks.ts'
@@ -157,6 +157,7 @@ function SendPost() {
               onChange={handleImageChange}
               required
             />
+            <WarningMessage>{image?.warning}</WarningMessage>
             {isPin && (
               <>
                 <Field
