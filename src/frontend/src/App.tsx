@@ -21,12 +21,14 @@ import PublicationList from './pages/app/PublicationList.tsx'
 import SendPost from './pages/app/SendPost.tsx'
 import Landing from './pages/Landing.tsx'
 import Login from './pages/Login.tsx'
+import Privacy from './pages/Privacy.tsx'
 
 function App() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/privacidade" element={<Privacy />} />
       <Route path="/app" element={<AreaLayout key="app" menu={appMenu} />}>
         <Route index element={<AppHome />} />
         {networks.map((network) => (

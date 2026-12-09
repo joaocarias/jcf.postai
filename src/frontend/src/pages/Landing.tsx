@@ -1,10 +1,11 @@
 import { useEffect } from 'react'
-import { useLocation } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import About from '../components/About.tsx'
 import Contact from '../components/Contact.tsx'
 import Features from '../components/Features.tsx'
 import Header from '../components/Header.tsx'
 import Hero from '../components/Hero.tsx'
+import { textLinkClass } from '../components/styles.ts'
 
 function Landing() {
   const location = useLocation()
@@ -34,6 +35,11 @@ function Landing() {
         <Features />
         <Contact />
       </main>
+      <footer className="border-t border-line px-gutter py-6">
+        <Link className={textLinkClass} to="/privacidade">
+          Política de privacidade
+        </Link>
+      </footer>
     </>
   )
 }
