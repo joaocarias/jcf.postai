@@ -1,0 +1,13 @@
+# Termina o HTTPS (certificado emitido e renovado sozinho) e repassa tudo ao nginx do frontend.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=15552000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy frontend:80
+}

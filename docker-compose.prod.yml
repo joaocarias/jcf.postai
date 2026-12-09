@@ -1,0 +1,23 @@
+# Acrescenta o HTTPS ao docker-compose.yml em servidores.
+# Uso: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Em .env: HTTP_BIND=127.0.0.1 (só o Caddy fica exposto) e SITE_ADDRESS=endereço-do-site
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?defina SITE_ADDRESS no .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - frontend
+
+volumes:
+  caddy-data:
+  caddy-config:

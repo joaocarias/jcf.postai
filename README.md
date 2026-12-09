@@ -27,6 +27,8 @@ Swagger: http://localhost:8080/swagger (só com `ASPNETCORE_ENVIRONMENT=Developm
 
 Admin: http://localhost:8080/login, com `ADMIN_EMAIL` e `ADMIN_PASSWORD`. Esse usuário é criado na primeira execução; mudar o `.env` depois não altera a senha dele. A senha precisa ter pelo menos 12 caracteres.
 
+Para rodar em um servidor na AWS, com HTTPS e cópia diária do banco, veja [docs/aws.md](docs/aws.md).
+
 ## Enviar stories para o Instagram
 
 1. **Conta:** precisa ser profissional (Empresa ou Criador de conteúdo).
