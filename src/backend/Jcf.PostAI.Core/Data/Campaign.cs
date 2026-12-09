@@ -37,6 +37,33 @@ public class Campaign
     /// </summary>
     public bool RepeatsPosts { get; set; } = true;
 
+    /// <summary>
+    /// Sorteia o próximo entre os que ainda não saíram nesta volta. Um item só sai de novo depois que todos saíram;
+    /// aí a volta recomeça, se a lista recomeça.
+    /// </summary>
+    public bool IsRandomOrder { get; private set; }
+
+    /// <summary>
+    /// Ao ligar o sorteio numa lista que recomeça, a volta começa do zero: na ordem da lista, os já enviados
+    /// continuam marcados e deixariam de fora quem ainda não saiu nesta volta. O primeiro também é sorteado.
+    /// </summary>
+    public void SetRandomOrder(bool isRandomOrder, Random? random = null)
+    {
+        if (isRandomOrder && !IsRandomOrder)
+        {
+            if (RepeatsPosts)
+            {
+                Posts.ForEach(p => p.IsDone = false);
+            }
+            var pending = Posts.Where(p => !p.IsDone).ToList();
+            if (pending.Count > 0)
+            {
+                NextPosition = pending[(random ?? Random.Shared).Next(pending.Count)].Position;
+            }
+        }
+        IsRandomOrder = isRandomOrder;
+    }
+
     /// <summary>Todos já saíram e a lista não recomeça. Exige os posts carregados.</summary>
     public bool IsCompleted => !RepeatsPosts && Posts.Any(p => p.IsDone) && NextPost() is null;
 
@@ -65,13 +92,39 @@ public class Campaign
     }
 
     /// <summary>Próximo a publicar, sem contar os arquivados nem, se a lista não recomeça, os que já saíram.</summary>
-    public CampaignPost? NextPost() => InTurnOrder().FirstOrDefault(p => !p.Post.IsArchived && (RepeatsPosts || !p.IsDone));
+    public CampaignPost? NextPost()
+    {
+        if (!IsRandomOrder)
+        {
+            return InTurnOrder().FirstOrDefault(p => !p.Post.IsArchived && (RepeatsPosts || !p.IsDone));
+        }
+        // O sorteio já foi feito ao passar a vez e está em NextPosition, que vem primeiro.
+        var active = InTurnOrder().Where(p => !p.Post.IsArchived).ToList();
+        return active.FirstOrDefault(p => !p.IsDone) ?? (RepeatsPosts ? active.FirstOrDefault() : null);
+    }
 
-    /// <summary>Passa a vez para o seguinte; depois do último, volta ao primeiro.</summary>
-    public void AdvancePast(CampaignPost post)
+    /// <summary>Passa a vez para o seguinte; depois do último, volta ao primeiro. Na ordem aleatória, sorteia o seguinte.</summary>
+    public void AdvancePast(CampaignPost post, Random? random = null)
     {
         post.IsDone = true;
         NextPosition = (post.Position + 1) % Posts.Count;
+        if (!IsRandomOrder)
+        {
+            return;
+        }
+
+        var active = Posts.Where(p => !p.Post.IsArchived).ToList();
+        var remaining = active.Where(p => !p.IsDone).ToList();
+        if (remaining.Count == 0 && RepeatsPosts)
+        {
+            // Todos saíram: começa outra volta, sem repetir em seguida o que acabou de sair.
+            Posts.ForEach(p => p.IsDone = false);
+            remaining = active.Count > 1 ? [.. active.Where(p => p != post)] : active;
+        }
+        if (remaining.Count > 0)
+        {
+            NextPosition = remaining[(random ?? Random.Shared).Next(remaining.Count)].Position;
+        }
     }
 
     private IEnumerable<CampaignPost> InTurnOrder() =>

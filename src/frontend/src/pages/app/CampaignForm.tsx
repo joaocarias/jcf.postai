@@ -47,6 +47,7 @@ function CampaignForm() {
   const [board, setBoard] = useState<Board>()
   // Um pin é permanente: repetir a lista criaria pins iguais na conta.
   const [repeatsPosts, setRepeatsPosts] = useState(!isPin)
+  const [isRandomOrder, setIsRandomOrder] = useState(false)
   const [postIds, setPostIds] = useState<string[]>([])
   const [errors, setErrors] = useState<FieldErrors>({})
   const [error, setError] = useState('')
@@ -65,6 +66,7 @@ function CampaignForm() {
         if (!campaign) return
         setPostIds(campaign.posts.map((post) => post.id))
         setRepeatsPosts(campaign.repeatsPosts)
+        setIsRandomOrder(campaign.isRandomOrder)
         if (campaign.boardId) {
           setBoard({ id: campaign.boardId, name: campaign.boardName ?? 'Pasta escolhida' })
         }
@@ -117,6 +119,7 @@ function CampaignForm() {
         boardId: board?.id ?? '',
         boardName: board?.name ?? '',
         repeatsPosts,
+        isRandomOrder,
         postIds,
       },
       false,
@@ -244,10 +247,27 @@ function CampaignForm() {
             posts={data.posts}
             saved={id ? (campaign?.posts ?? []) : []}
             repeats={repeatsPosts}
+            random={isRandomOrder}
             value={postIds}
             error={errors.postIds}
             onChange={setPostIds}
           />
+          <div>
+            <label className="flex cursor-pointer items-center gap-3 font-semibold">
+              <input
+                className="size-5 accent-brand"
+                type="checkbox"
+                checked={isRandomOrder}
+                aria-describedby="random-hint"
+                onChange={(event) => setIsRandomOrder(event.target.checked)}
+              />
+              Ordem aleatória
+            </label>
+            <p id="random-hint" className="mt-[0.4rem] text-sm text-muted">
+              Sorteia o próximo entre os {network.posts} que ainda não saíram. Nenhum se repete antes
+              de todos saírem{isPin && !repeatsPosts ? '' : '; aí começa outra volta'}.
+            </p>
+          </div>
           {isPin && (
             <div>
               <label className="flex cursor-pointer items-center gap-3 font-semibold">

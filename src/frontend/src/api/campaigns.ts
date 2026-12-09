@@ -37,6 +37,8 @@ export type Campaign = {
   boardName: string | null
   /** Recomeça a lista depois do último. */
   repeatsPosts: boolean
+  /** Sorteia o próximo entre os que ainda não saíram na volta. */
+  isRandomOrder: boolean
   status: CampaignStatus
   nextSendAt: string | null
   posts: CampaignPost[]
@@ -54,6 +56,7 @@ export type CampaignInput = {
   boardId: string
   boardName: string
   repeatsPosts: boolean
+  isRandomOrder: boolean
   postIds: string[]
 }
 

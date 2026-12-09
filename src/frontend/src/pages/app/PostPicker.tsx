@@ -11,6 +11,8 @@ type Props = {
   saved: CampaignPost[]
   /** A lista recomeça depois do último. */
   repeats: boolean
+  /** Sorteia o próximo entre os que ainda não saíram na volta. */
+  random: boolean
   /** IDs escolhidos, na ordem de publicação. */
   value: string[]
   error?: string
@@ -21,7 +23,7 @@ const iconButtonClass =
   'cursor-pointer rounded-lg p-2 hover:bg-fill disabled:cursor-default disabled:opacity-30'
 
 /** Escolhe os stories ou pins da campanha e a ordem deles. */
-function PostPicker({ posts, saved, repeats, value, error, onChange }: Props) {
+function PostPicker({ posts, saved, repeats, random, value, error, onChange }: Props) {
   const network = useNetwork()
   const available = posts.filter((post) => !post.isArchived && !value.includes(post.id))
 
@@ -34,11 +36,12 @@ function PostPicker({ posts, saved, repeats, value, error, onChange }: Props) {
   return (
     <fieldset className="w-full min-w-0">
       <legend className="font-semibold">
-        Serão publicados, nesta ordem{value.length > 0 && ` (${value.length})`}
+        Serão publicados{random ? ', em ordem aleatória' : ', nesta ordem'}
+        {value.length > 0 && ` (${value.length})`}
       </legend>
       <p className="mt-1 text-sm text-muted">
         {value.length > 0
-          ? `Sai um ${network.post} por vez, a cada intervalo. Depois do último, ${repeats ? 'a lista recomeça' : 'a campanha termina'}.`
+          ? `Sai um ${network.post} por vez, a cada intervalo. Depois ${random ? 'que todos saírem' : 'do último'}, ${repeats ? 'a lista recomeça' : 'a campanha termina'}.`
           : `Nenhum ${network.post} nesta campanha ainda.`}
       </p>
       {error && <p className="mt-1 text-sm font-semibold text-danger">{error}</p>}
@@ -63,7 +66,8 @@ function PostPicker({ posts, saved, repeats, value, error, onChange }: Props) {
                     ? 'Arquivado: não é publicado'
                     : [
                         network.id === 'pinterest' && post?.link === '' && 'Sem link',
-                        state?.isNext && 'Próximo da fila',
+                        state?.isNext && (random ? 'Sorteado para o próximo envio' : 'Próximo da fila'),
+                        random && repeats && state?.isDone && 'Já saiu nesta volta',
                         !repeats &&
                           state?.isDone &&
                           !state.lastPublishedAt &&

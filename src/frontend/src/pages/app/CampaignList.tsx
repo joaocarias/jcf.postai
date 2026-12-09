@@ -145,6 +145,10 @@ function CampaignList() {
                 {campaign.posts.length}{' '}
                 {campaign.posts.length === 1 ? network.post : network.posts}, um a cada{' '}
                 {campaign.intervalHours === 1 ? 'hora' : `${campaign.intervalHours} horas`}
+                {campaign.isRandomOrder && ', em ordem aleatória'}
+                {campaign.isRandomOrder &&
+                  campaign.repeatsPosts &&
+                  `. Nesta volta, já saíram ${campaign.posts.filter((post) => post.isDone).length}`}
                 {!campaign.repeatsPosts &&
                   `. Já saíram ${campaign.posts.filter((post) => post.isDone).length}`}
               </p>

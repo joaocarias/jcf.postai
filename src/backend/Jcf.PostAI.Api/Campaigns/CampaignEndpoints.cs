@@ -25,6 +25,7 @@ public record CampaignResponse(
     string? BoardId,
     string? BoardName,
     bool RepeatsPosts,
+    bool IsRandomOrder,
     CampaignStatus Status,
     DateTime? NextSendAt,
     IReadOnlyList<CampaignPostResponse> Posts);
@@ -32,6 +33,7 @@ public record CampaignResponse(
 /// <param name="ProfileId">Só vale na criação; a campanha não muda de perfil.</param>
 /// <param name="BoardId">Pasta que recebe os pins; só no Pinterest.</param>
 /// <param name="RepeatsPosts">Recomeça a lista depois do último. No Instagram é sempre assim.</param>
+/// <param name="IsRandomOrder">Sorteia o próximo entre os que ainda não saíram na volta.</param>
 /// <param name="ConfirmReplace">Confirma que a campanha pode deixar outras em espera.</param>
 public record CampaignRequest(
     Guid ProfileId,
@@ -46,7 +48,8 @@ public record CampaignRequest(
     [RegularExpression("[0-9]{1,50}", ErrorMessage = "Escolha uma das pastas.")] string? BoardId = null,
     [MaxLength(200, ErrorMessage = "O nome da pasta é longo demais.")] string? BoardName = null,
     bool RepeatsPosts = false,
-    bool ConfirmReplace = false);
+    bool ConfirmReplace = false,
+    bool IsRandomOrder = false);
 
 public record EnableCampaignRequest(bool IsEnabled, bool ConfirmReplace = false);
 
@@ -251,6 +254,7 @@ public static class CampaignEndpoints
         campaign.BoardName = boardId is null ? null : request.BoardName?.Trim();
         campaign.RepeatsPosts = network == Network.Instagram || request.RepeatsPosts;
         campaign.SetPosts(postIds);
+        campaign.SetRandomOrder(request.IsRandomOrder);
         return null;
     }
 
@@ -306,6 +310,7 @@ public static class CampaignEndpoints
             campaign.BoardId,
             campaign.BoardName,
             campaign.RepeatsPosts,
+            campaign.IsRandomOrder,
             status,
             nextSlot is { } slot ? StoreClock.ToUtc(slot) : null,
             [.. campaign.Posts.OrderBy(p => p.Position).Select(p =>
