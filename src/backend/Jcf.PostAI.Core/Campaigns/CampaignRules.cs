@@ -21,7 +21,7 @@ public enum CampaignStatus
 /// <summary>Regras que decidem qual campanha publica e quando. Todos os horários estão no fuso da loja.</summary>
 public static class CampaignRules
 {
-    /// <summary>Depois desse atraso, um horário é considerado perdido e não é compensado.</summary>
+    /// <summary>Atraso que ainda mantém o horário planejado; depois dele, o envio sai na hora e a agenda recomeça dali.</summary>
     public static readonly TimeSpan Tolerance = TimeSpan.FromMinutes(15);
 
     /// <param name="sameProfile">Campanhas do mesmo perfil; pode incluir a própria.</param>
@@ -42,7 +42,11 @@ public static class CampaignRules
     public static Campaign? FindWinner(IEnumerable<Campaign> sameProfile, DateTime now) =>
         sameProfile.Where(c => IsOpen(c, now)).OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id).FirstOrDefault();
 
-    /// <summary>Próximo horário da campanha vencedora hoje; se já passou, o envio é devido agora.</summary>
+    /// <summary>
+    /// Próximo horário da campanha vencedora hoje; se já passou, o envio é devido agora. Um horário perdido,
+    /// com o computador desligado por exemplo, sai assim que o worker voltar, uma vez só, e os seguintes
+    /// contam o intervalo a partir dele.
+    /// </summary>
     /// <param name="lastPublished">Horário planejado da última publicação da conta, de qualquer campanha.</param>
     /// <param name="lastAttempt">Último horário planejado que já foi tentado, com ou sem sucesso.</param>
     public static DateTime? FindNextSlot(Campaign winner, DateTime? lastPublished, DateTime? lastAttempt, DateTime now)
@@ -53,9 +57,13 @@ public static class CampaignRules
         {
             slot = last + interval;
         }
-        while (slot < now - Tolerance || slot <= lastAttempt)
+        while (slot <= lastAttempt)
         {
             slot += interval;
+        }
+        if (slot < now - Tolerance)
+        {
+            slot = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, now.Kind);
         }
         return slot <= now.Date + winner.EndTime.ToTimeSpan() ? slot : null;
     }

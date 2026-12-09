@@ -112,12 +112,28 @@ public class CampaignRulesTests
         Assert.Equal(At(expectedHour), CampaignRules.FindNextSlot(Create(14, 21, interval), At(14), At(14), At(14, 5)));
 
     [Fact]
-    public void Horarios_perdidos_sao_pulados_sem_compensar()
+    public void Horario_perdido_sai_quando_o_worker_volta_e_os_seguintes_contam_dali()
     {
         var sent = RunDay([Create(7, 15)], now => now > At(8) && now < At(11, 16));
 
-        Assert.Equal(["07:00", "13:00", "15:00"], sent.Select(s => s.Time));
+        Assert.Equal(["07:00", "11:16", "13:16"], sent.Select(s => s.Time));
     }
+
+    [Fact]
+    public void Computador_ligado_no_meio_do_dia_publica_na_hora() =>
+        Assert.Equal(At(11, 10), CampaignRules.FindNextSlot(Create(6, 22), At(22).AddDays(-1), At(22).AddDays(-1), At(11, 10, 37)));
+
+    [Fact]
+    public void Varios_horarios_perdidos_viram_um_envio_so()
+    {
+        var sent = RunDay([Create(6, 22, interval: 1)], now => now < At(11, 10));
+
+        Assert.Equal(["11:10", "12:10", "13:10"], sent.Select(s => s.Time).Take(3));
+    }
+
+    [Fact]
+    public void Falha_no_envio_atrasado_nao_repete_na_hora() =>
+        Assert.Equal(At(12), CampaignRules.FindNextSlot(Create(6, 22), At(22).AddDays(-1), At(11, 10), At(11, 11)));
 
     [Fact]
     public void Atraso_de_ate_15_minutos_mantem_o_horario_planejado() =>

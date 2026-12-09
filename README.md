@@ -74,7 +74,7 @@ O worker roda em um container próprio e usa o mesmo banco da API. Ele verifica 
 
 - Em cada perfil, publica só a campanha habilitada, dentro do período e do horário, que foi criada por último.
 - O próximo envio sai depois do intervalo dela, contado da última publicação automática do perfil. Envios avulsos não mudam essa conta.
-- Um horário com mais de 15 minutos de atraso é pulado. Um envio que falha é tentado mais uma vez depois de um minuto, exceto se o token venceu, se a conta atingiu o limite ou se a rede não confirmou a publicação, caso em que repetir poderia duplicá-la. Se falhar de novo, o próximo envio sai no horário seguinte, com o item seguinte da lista.
+- Um horário com mais de 15 minutos de atraso, por exemplo com o computador desligado, sai assim que o worker voltar, uma vez só, e os seguintes contam o intervalo a partir dele. Um envio que falha é tentado mais uma vez depois de um minuto, exceto se o token venceu, se a conta atingiu o limite ou se a rede não confirmou a publicação, caso em que repetir poderia duplicá-la. Se falhar de novo, o próximo envio sai no horário seguinte, com o item seguinte da lista.
 - No Instagram, a lista recomeça depois do último story. No Pinterest, cada pin sai uma vez e a campanha fica Concluída, a menos que a repetição esteja marcada. Um pin recusado volta no fim da lista; um sem confirmação, não.
 - Todo envio fica registrado em Envios, no menu de cada rede. O admin pode pausar tudo em Administrativo > Envios.
 
