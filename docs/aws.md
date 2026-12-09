@@ -126,6 +126,6 @@ Quando o app do Pinterest for criado, cadastre como **Redirect URI** o mesmo val
 | Cópia do banco agora | `deploy/backup.sh` |
 | Reiniciar tudo | `docker compose restart` |
 
-- **Cópia automática:** todo dia às 03:30 UTC o servidor guarda um `.sql.gz` no bucket, na pasta `backups/`. Elas não são apagadas sozinhas; apague as antigas de tempos em tempos.
+- **Cópia automática:** todo dia às 03:30 UTC o servidor guarda um `.sql.gz` no bucket, na pasta `backups/`. As com mais de 30 dias são apagadas na mesma execução, depois que a cópia nova sobe. Para outro prazo, defina `BACKUP_KEEP_DAYS` no `.env`.
 - **Reinício do servidor:** o Docker e os serviços sobem sozinhos.
 - **Atualizações do Ubuntu:** de tempos em tempos, rode `sudo apt update && sudo apt upgrade` e reinicie na madrugada.

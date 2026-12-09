@@ -86,7 +86,8 @@ function Privacy() {
             </li>
             <li>
               Todo dia o sistema guarda uma cópia de segurança do banco nesse mesmo armazenamento
-              privado.
+              privado. Cada cópia é apagada depois de 30 dias, e com isso um dado excluído do sistema sai
+              também das cópias nesse prazo.
             </li>
             <li>
               A imagem de cada story é enviada ao Instagram no momento da publicação e passa a
