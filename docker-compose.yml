@@ -43,6 +43,8 @@ services:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       Admin__Email: ${ADMIN_EMAIL:?defina ADMIN_EMAIL no .env}
       Admin__Password: ${ADMIN_PASSWORD:?defina ADMIN_PASSWORD no .env}
+      Integrations__Pins__Key: ${INTEGRATION_PINS_KEY:-}
+      Integrations__Pins__UserEmail: ${INTEGRATION_PINS_USER_EMAIL:-}
     depends_on:
       db:
         condition: service_healthy

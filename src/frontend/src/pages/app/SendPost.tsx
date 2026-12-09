@@ -6,7 +6,13 @@ import type { Board } from '../../api/pinterest.ts'
 import { listProfiles, publishPost, type Profile } from '../../api/profiles.ts'
 import { Field, SelectField } from '../../components/Field.tsx'
 import { ErrorMessage, SuccessMessage, WarningMessage } from '../../components/Messages.tsx'
-import { buttonClass, buttonIconClass, formClass, pageTitleClass } from '../../components/styles.ts'
+import {
+  buttonClass,
+  buttonIconClass,
+  formClass,
+  pageTitleClass,
+  textLinkClass,
+} from '../../components/styles.ts'
 import BoardSelect from './BoardSelect.tsx'
 import { useNetwork } from './networks.ts'
 import PinDetailFields from './PinDetailFields.tsx'
@@ -110,6 +116,15 @@ function SendPost() {
             <network.icon className={buttonIconClass} aria-hidden="true" />
             Ver meus perfis
           </Link>
+          {isPin && (
+            <p className="mt-6">
+              Enquanto isso, você pode{' '}
+              <Link className={textLinkClass} to={`${network.libraryPath}/novo`}>
+                cadastrar um pin
+              </Link>{' '}
+              para publicar depois.
+            </p>
+          )}
         </>
       )}
 

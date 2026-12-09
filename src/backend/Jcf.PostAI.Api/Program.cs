@@ -77,6 +77,8 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
+PinIntegrationAuth.Add(builder.Services);
+
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddSwaggerWithLogin();
@@ -130,6 +132,7 @@ app.MapUserEndpoints();
 app.MapProfileEndpoints();
 app.MapInstagramConnectionEndpoints();
 app.MapPinterestEndpoints();
+app.MapPinCreationEndpoints();
 app.MapPostEndpoints();
 app.MapCampaignEndpoints();
 app.MapPublishPostEndpoints();

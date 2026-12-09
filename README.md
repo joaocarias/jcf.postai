@@ -44,10 +44,29 @@ A Meta baixa a imagem do bucket por um link que vale 15 minutos, e o arquivo de 
 2. **Endereço de volta:** no app, em Redirect URIs, cadastre `http://localhost:8080/app/pinterest/conectar` ou, em um servidor, o mesmo caminho no seu domínio com https. Precisa ser idêntico a `PINTEREST_REDIRECT_URI`.
 3. **Servidor:** preencha `PINTEREST_APP_ID` e `PINTEREST_APP_SECRET` no `.env` e rode `docker compose up -d`. O armazenamento `STORAGE_*` é o mesmo dos stories.
 4. **Conexão:** em Pinterest > Perfil, cadastre a conta, clique em "Conectar com o Pinterest" e autorize.
-5. **Envio avulso:** em Pinterest > Post Pin, escolha a pasta e a imagem e informe o link de afiliado e os textos.
+5. **Envio avulso:** em Pinterest > Post Pin, escolha a pasta e a imagem e informe o link de afiliado e os textos. Para guardar um pin completo e publicar depois, use Pinterest > Pins > Novo pin, que não exige a conta conectada.
 6. **Envio automático:** em Pinterest > Pins, adicione as imagens, coloque o link de afiliado e revise o título de cada uma (começa com o nome do arquivo) e, em Pinterest > Campanhas, crie e habilite uma campanha.
 
 Com o acesso Trial, os pins criados pelo app só aparecem para quem os criou. Para que todos vejam, peça o acesso Standard no site do Pinterest. O acesso à conta vale 30 dias e é renovado ao enviar um pin ou abrir as pastas, se tiver mais de 7 dias; depois de 60 dias sem uso, é preciso conectar de novo.
+
+## Cadastrar pins por outro programa
+
+Preencha no `.env` a chave `INTEGRATION_PINS_KEY` (`openssl rand -hex 32`) e o e-mail de quem será dono dos pins em `INTEGRATION_PINS_USER_EMAIL` e rode `docker compose up -d`. A chave só cadastra pins; não lê dados nem acessa outros endereços.
+
+```
+curl http://localhost:8080/api/integrations/pins \
+  -H "Authorization: Bearer $INTEGRATION_PINS_KEY" \
+  -F image=@pin.jpg \
+  --form-string "title=Título do pin" \
+  --form-string "description=Descrição com as #tags no fim" \
+  --form-string "link=https://meli.la/exemplo" \
+  --form-string "altText=O que aparece na imagem" \
+  --form-string "campaign=Nome da campanha"
+```
+
+- Obrigatórios: `image` (JPEG de até 8 MB), `title` e `link`.
+- Sem `campaign`, o pin só fica guardado em Pinterest > Pins. Com o nome de uma campanha do Pinterest, ele entra no fim da lista e sai no horário dela, se ela estiver habilitada.
+- Responde 201 com o `id`, 400 com os campos a corrigir, 401 se a chave estiver errada e 409 se já houver um pin com o mesmo título e link.
 
 ## Campanhas
 

@@ -146,7 +146,7 @@ public static class PostEndpoints
     }
 
     /// <returns>A falha, ou nulo se a imagem foi guardada.</returns>
-    private static async Task<ProblemHttpResult?> UploadAsync(string key, IFormFile image, MediaStorage storage, ILogger logger)
+    internal static async Task<ProblemHttpResult?> UploadAsync(string key, IFormFile image, MediaStorage storage, ILogger logger)
     {
         if (!storage.IsConfigured)
         {
@@ -165,7 +165,7 @@ public static class PostEndpoints
         }
     }
 
-    private static string NewKey() => $"library/{Guid.NewGuid():N}.jpg";
+    internal static string NewKey() => $"library/{Guid.NewGuid():N}.jpg";
 
     private static IQueryable<Post> OwnedBy(ClaimsPrincipal principal, AppDbContext db, Network network)
     {
@@ -173,6 +173,6 @@ public static class PostEndpoints
         return db.Posts.Where(p => p.UserId == userId && p.Network == network);
     }
 
-    private static ValidationProblem Invalid(string field, string message) =>
+    internal static ValidationProblem Invalid(string field, string message) =>
         TypedResults.ValidationProblem(new Dictionary<string, string[]> { [field] = [message] });
 }

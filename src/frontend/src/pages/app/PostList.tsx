@@ -1,11 +1,16 @@
-import { IconPlus } from '@tabler/icons-react'
+import { IconPhotoPlus, IconPlus } from '@tabler/icons-react'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../../api/client.ts'
 import { createPost, listPosts, postImageUrl, type Post } from '../../api/posts.ts'
 import type { NetworkId } from '../../api/profiles.ts'
 import { ErrorMessage, SuccessMessage, WarningMessage } from '../../components/Messages.tsx'
-import { buttonClass, buttonIconClass, pageTitleClass } from '../../components/styles.ts'
+import {
+  buttonClass,
+  buttonIconClass,
+  pageTitleClass,
+  secondaryButtonClass,
+} from '../../components/styles.ts'
 import { linkHost } from './linkHost.ts'
 import { useNetwork } from './networks.ts'
 import { imageTypes, prepareImage } from './postImage.ts'
@@ -64,15 +69,23 @@ function PostList() {
     <div className="max-w-5xl">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className={pageTitleClass}>{network.libraryTitle}</h1>
-        <button
-          className={buttonClass()}
-          type="button"
-          disabled={progress !== ''}
-          onClick={() => fileInput.current?.click()}
-        >
-          <IconPlus className={buttonIconClass} aria-hidden="true" />
-          {progress || 'Adicionar imagens'}
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button
+            className={isPin ? `${secondaryButtonClass} py-3` : buttonClass()}
+            type="button"
+            disabled={progress !== ''}
+            onClick={() => fileInput.current?.click()}
+          >
+            <IconPhotoPlus className={buttonIconClass} aria-hidden="true" />
+            {progress || 'Adicionar imagens'}
+          </button>
+          {isPin && (
+            <Link className={buttonClass()} to={`${network.libraryPath}/novo`}>
+              <IconPlus className={buttonIconClass} aria-hidden="true" />
+              Novo pin
+            </Link>
+          )}
+        </div>
         <input
           ref={fileInput}
           type="file"

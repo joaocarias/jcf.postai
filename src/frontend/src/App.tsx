@@ -10,6 +10,7 @@ import CampaignForm from './pages/app/CampaignForm.tsx'
 import CampaignList from './pages/app/CampaignList.tsx'
 import { appMenu } from './pages/app/menu.ts'
 import NetworkArea from './pages/app/NetworkArea.tsx'
+import NewPin from './pages/app/NewPin.tsx'
 import { networks } from './pages/app/networks.ts'
 import PinterestCallback from './pages/app/PinterestCallback.tsx'
 import PostForm from './pages/app/PostForm.tsx'
@@ -47,7 +48,10 @@ function App() {
             <Route path="campanhas/:id" element={<CampaignForm />} />
             <Route path="envios" element={<PublicationList />} />
             {network.id === 'pinterest' && (
-              <Route path="conectar" element={<PinterestCallback />} />
+              <>
+                <Route path="pins/novo" element={<NewPin />} />
+                <Route path="conectar" element={<PinterestCallback />} />
+              </>
             )}
           </Route>
         ))}

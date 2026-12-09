@@ -6,15 +6,16 @@ type Props = {
   value: PinDetails
   errors: FieldErrors
   disabled?: boolean
+  linkRequired?: boolean
   onChange: (value: PinDetails) => void
 }
 
-/** Link e textos opcionais de um pin, com os limites do Pinterest. */
-function PinDetailFields({ value, errors, disabled, onChange }: Props) {
+/** Link e textos de um pin, com os limites do Pinterest. */
+function PinDetailFields({ value, errors, disabled, linkRequired, onChange }: Props) {
   return (
     <>
       <Field
-        label="Link de afiliado ou do produto (opcional)"
+        label={`Link de afiliado ou do produto${linkRequired ? '' : ' (opcional)'}`}
         name="link"
         type="url"
         inputMode="url"
@@ -26,6 +27,7 @@ function PinDetailFields({ value, errors, disabled, onChange }: Props) {
         error={errors.link}
         disabled={disabled}
         onChange={(event) => onChange({ ...value, link: event.target.value })}
+        required={linkRequired}
       />
       <TextAreaField
         label="Descrição (opcional)"
