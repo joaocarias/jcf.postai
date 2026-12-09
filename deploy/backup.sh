@@ -3,7 +3,8 @@
 # Uso: deploy/backup.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
-set -a; . ./.env; set +a
+# Um .env salvo no Windows tem fim de linha CRLF, que entraria nos valores.
+set -a; . <(tr -d '' < ./.env); set +a
 : "${STORAGE_BUCKET:?defina STORAGE_BUCKET no .env}"
 
 name="postai-$(date -u +%Y%m%d-%H%M%S).sql.gz"

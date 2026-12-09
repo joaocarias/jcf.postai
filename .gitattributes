@@ -1,0 +1,2 @@
+# Scripts rodam em Linux: o fim de linha tem de ser LF mesmo quando clonados no Windows.
+*.sh text eol=lf
