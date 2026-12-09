@@ -36,12 +36,16 @@ function PostPicker({ posts, saved, repeats, random, value, error, onChange }: P
   return (
     <fieldset className="w-full min-w-0">
       <legend className="font-semibold">
-        Serão publicados{random ? ', em ordem aleatória' : ', nesta ordem'}
+        {random
+          ? `${network.posts[0].toUpperCase()}${network.posts.slice(1)} da campanha`
+          : 'Serão publicados, nesta ordem'}
         {value.length > 0 && ` (${value.length})`}
       </legend>
       <p className="mt-1 text-sm text-muted">
         {value.length > 0
-          ? `Sai um ${network.post} por vez, a cada intervalo. Depois ${random ? 'que todos saírem' : 'do último'}, ${repeats ? 'a lista recomeça' : 'a campanha termina'}.`
+          ? random
+            ? `A cada intervalo, sai um ${network.post} sorteado entre os que ainda não saíram. ${repeats ? 'Quando todos saírem, começa um novo sorteio, e nenhum se repete antes disso' : 'Quando todos saírem, a campanha termina'}.`
+            : `Sai um ${network.post} por vez, a cada intervalo. Depois do último, ${repeats ? 'a lista recomeça' : 'a campanha termina'}.`
           : `Nenhum ${network.post} nesta campanha ainda.`}
       </p>
       {error && <p className="mt-1 text-sm font-semibold text-danger">{error}</p>}
@@ -53,7 +57,7 @@ function PostPicker({ posts, saved, repeats, random, value, error, onChange }: P
           const name = post?.name ?? 'Sem nome'
           return (
             <li key={id} className="flex items-center gap-3 border-b border-line py-2">
-              <span className="w-6 flex-none text-right text-muted">{index + 1}</span>
+              {!random && <span className="w-6 flex-none text-right text-muted">{index + 1}</span>}
               <img
                 className="h-16 w-9 flex-none rounded bg-black object-contain"
                 src={postImageUrl(network.id, id)}
@@ -66,7 +70,8 @@ function PostPicker({ posts, saved, repeats, random, value, error, onChange }: P
                     ? 'Arquivado: não é publicado'
                     : [
                         network.id === 'pinterest' && post?.link === '' && 'Sem link',
-                        state?.isNext && (random ? 'Sorteado para o próximo envio' : 'Próximo da fila'),
+                        state?.isNext &&
+                          (random ? 'Sorteado para o próximo envio' : 'Próximo da fila'),
                         random && repeats && state?.isDone && 'Já saiu nesta volta',
                         !repeats &&
                           state?.isDone &&
@@ -80,24 +85,29 @@ function PostPicker({ posts, saved, repeats, random, value, error, onChange }: P
                 </p>
               </div>
               <div className="flex flex-none">
-                <button
-                  className={iconButtonClass}
-                  type="button"
-                  aria-label={`Subir ${name}`}
-                  disabled={index === 0}
-                  onClick={() => move(index, -1)}
-                >
-                  <IconArrowUp className="size-5" aria-hidden="true" />
-                </button>
-                <button
-                  className={iconButtonClass}
-                  type="button"
-                  aria-label={`Descer ${name}`}
-                  disabled={index === value.length - 1}
-                  onClick={() => move(index, 1)}
-                >
-                  <IconArrowDown className="size-5" aria-hidden="true" />
-                </button>
+                {/* No sorteio a posição não conta: só dá para tirar da campanha. */}
+                {!random && (
+                  <>
+                    <button
+                      className={iconButtonClass}
+                      type="button"
+                      aria-label={`Subir ${name}`}
+                      disabled={index === 0}
+                      onClick={() => move(index, -1)}
+                    >
+                      <IconArrowUp className="size-5" aria-hidden="true" />
+                    </button>
+                    <button
+                      className={iconButtonClass}
+                      type="button"
+                      aria-label={`Descer ${name}`}
+                      disabled={index === value.length - 1}
+                      onClick={() => move(index, 1)}
+                    >
+                      <IconArrowDown className="size-5" aria-hidden="true" />
+                    </button>
+                  </>
+                )}
                 <button
                   className={iconButtonClass}
                   type="button"

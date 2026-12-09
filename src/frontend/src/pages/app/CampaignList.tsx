@@ -8,7 +8,7 @@ import {
   type CampaignStatus,
 } from '../../api/campaigns.ts'
 import { ApiError } from '../../api/client.ts'
-import { isPublishingPaused } from '../../api/publications.ts'
+import { isPublishingPaused, listPublications, type Publication } from '../../api/publications.ts'
 import ConfirmDialog from '../../components/ConfirmDialog.tsx'
 import { ErrorMessage, SuccessMessage } from '../../components/Messages.tsx'
 import {
@@ -18,7 +18,7 @@ import {
   secondaryButtonClass,
 } from '../../components/styles.ts'
 import { useNetwork } from './networks.ts'
-import { formatDate, formatTime } from './storeTime.ts'
+import { formatDate, formatTime, storeToday } from './storeTime.ts'
 
 const statusLabels: Record<CampaignStatus, string> = {
   Ended: 'Encerrada',
@@ -40,15 +40,25 @@ function CampaignList() {
   const message: string | undefined = useLocation().state?.message
   const [campaigns, setCampaigns] = useState<Campaign[]>()
   const [isPaused, setIsPaused] = useState(false)
+  const [publishedToday, setPublishedToday] = useState<Publication[]>([])
   const [error, setError] = useState('')
   const [pendingId, setPendingId] = useState('')
-  const [replacement, setReplacement] = useState<{ message: string; campaign: Campaign }>()
+  const [replacement, setReplacement] = useState<{
+    message: string
+    campaign: Campaign
+  }>()
 
   const load = useCallback(
     () =>
-      Promise.all([listCampaigns(network.id), isPublishingPaused()]).then(([list, paused]) => {
+      Promise.all([
+        listCampaigns(network.id),
+        isPublishingPaused(),
+        listPublications(network.id, storeToday()).catch(() => []),
+      ]).then(([list, paused, today]) => {
         setCampaigns(list)
         setIsPaused(paused)
+        // A lista vem do mais recente para o mais antigo; aqui fica na ordem do dia.
+        setPublishedToday(today.filter((item) => item.status === 'Published').reverse())
       }),
     [network.id],
   )
@@ -142,8 +152,8 @@ function CampaignList() {
                 {campaign.startTime.slice(0, 5)} às {campaign.endTime.slice(0, 5)}
               </p>
               <p>
-                {campaign.posts.length}{' '}
-                {campaign.posts.length === 1 ? network.post : network.posts}, um a cada{' '}
+                {campaign.posts.length} {campaign.posts.length === 1 ? network.post : network.posts}
+                , um a cada{' '}
                 {campaign.intervalHours === 1 ? 'hora' : `${campaign.intervalHours} horas`}
                 {campaign.isRandomOrder && ', em ordem aleatória'}
                 {campaign.isRandomOrder &&
@@ -159,6 +169,14 @@ function CampaignList() {
                     : 'Sem mais envios hoje'}
                 </p>
               )}
+              <PublishedToday
+                items={publishedToday.filter(
+                  (item) =>
+                    item.campaignName === campaign.name &&
+                    item.profileUsername === campaign.profileUsername,
+                )}
+                show={currentStatuses.includes(campaign.status)}
+              />
             </div>
             <div className="flex flex-none gap-2">
               <button
@@ -171,7 +189,7 @@ function CampaignList() {
                 {campaign.isEnabled ? 'Desabilitar' : 'Habilitar'}
               </button>
               <Link
-                className={secondaryButtonClass}
+                className={buttonClass('small')}
                 to={`${network.path}/campanhas/${campaign.id}`}
                 aria-label={`Editar ${campaign.name}`}
               >
@@ -192,6 +210,31 @@ function CampaignList() {
           onCancel={() => setReplacement(undefined)}
         />
       )}
+    </div>
+  )
+}
+
+/** Os que saíram hoje pela campanha; some nas campanhas paradas que não publicaram nada hoje. */
+function PublishedToday({ items, show }: { items: Publication[]; show: boolean }) {
+  const network = useNetwork()
+  if (items.length === 0) {
+    return show ? (
+      <p className="mt-3 text-sm text-muted">Nenhum {network.post} publicado hoje.</p>
+    ) : null
+  }
+  return (
+    <div className="mt-3">
+      <p className="text-sm font-semibold">Publicados hoje ({items.length})</p>
+      <ol className="mt-1 text-sm">
+        {items.map((item) => (
+          <li key={item.id} className="flex gap-3">
+            <span className="w-11 flex-none text-muted tabular-nums">
+              {formatTime(item.finishedAt ?? item.startedAt)}
+            </span>
+            <span className="min-w-0 truncate">{item.postName ?? 'Sem nome'}</span>
+          </li>
+        ))}
+      </ol>
     </div>
   )
 }
