@@ -28,7 +28,7 @@ No console, região **US East (N. Virginia)**, que é a mais barata. Os horário
 6. Disco: **20 GiB gp3**. Launch instance.
 7. **EC2 > Elastic IPs > Allocate** e depois **Associate** com a instância. Sem isso o endereço muda a cada reinício e o HTTPS quebra.
 
-O endereço do site será o **Public IPv4 DNS** da instância, algo como `ec2-203-0-113-10.compute-1.amazonaws.com`.
+O endereço do site será o IP elástico com pontos trocados por traços, mais `.sslip.io`: para o IP `203.0.113.10`, fica `203-0-113-10.sslip.io`. O `sslip.io` é um serviço gratuito que aponta esse nome para o IP. O endereço `ec2-….compute.amazonaws.com` **não serve**: a Let's Encrypt recusa emitir certificado para ele. Anote o IP que aparece em **Endereços IP elásticos**, e não o DNS da instância, que muda ao associar o IP.
 
 ## 2. Preparar o servidor
 
@@ -65,7 +65,7 @@ nano .env
 |---|---|
 | `ASPNETCORE_ENVIRONMENT` | `Production` |
 | `HTTP_BIND` | `127.0.0.1` |
-| `SITE_ADDRESS` | o Public IPv4 DNS da instância |
+| `SITE_ADDRESS` | o endereço `…sslip.io` do passo 1 |
 | `POSTGRES_PASSWORD` | uma senha nova, gerada com `openssl rand -base64 24` |
 | `ADMIN_EMAIL` e `ADMIN_PASSWORD` | os mesmos do `.env` local (só valem em banco vazio) |
 | `INSTAGRAM_TOKEN_KEY` | **a mesma do `.env` local**. Com outra, as contas conectadas precisam ser conectadas de novo |
@@ -111,7 +111,7 @@ A ordem importa: **dois workers em bancos diferentes publicariam o mesmo story d
 - `docker compose logs --tail 50 worker`: sem erros.
 - Em **Envios**, confira se o próximo story sai no horário.
 
-Se o HTTPS não abrir, veja `docker compose logs caddy`. A Let's Encrypt precisa alcançar a porta 80 do servidor. Se ela recusar o endereço da AWS, use `IP-COM-TRACOS.sslip.io` no `SITE_ADDRESS` (por exemplo `203-0-113-10.sslip.io`), que aponta para o seu IP sem custo, e rode `docker compose up -d`.
+Se o HTTPS não abrir, veja `docker compose logs --tail 40 caddy`. A Let's Encrypt precisa alcançar as portas 80 e 443 do servidor. Se aparecer `rejectedIdentifier`, o endereço não é aceito: confira se o `SITE_ADDRESS` é o `…sslip.io` e rode `docker compose up -d` de novo. O `sslip.io` pode atingir o limite de certificados da Let's Encrypt; o Caddy tenta de novo sozinho, e a saída definitiva é um domínio próprio ou um nome gratuito do DuckDNS.
 
 ## Pinterest
 
