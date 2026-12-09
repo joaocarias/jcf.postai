@@ -129,13 +129,14 @@ public class CampaignWorker(IServiceScopeFactory scopes, StoreClock clock, ILogg
             return;
         }
 
-        var history = await SendHistory.LoadAsync(db, profileId);
+        var history = await SendHistory.LoadAsync(db, profileId, clock.UtcNow);
         if (CampaignRules.FindNextSlot(campaign, history.LastPublished, history.LastAttempt, now) is not { } slot || slot > now)
         {
             return;
         }
 
-        var item = campaign.NextPost();
+        var recent = history.RecentElsewhere(campaign.Id);
+        var item = campaign.NextPost(recent);
         var obstacle = publisher.FindObstacle(campaign.Profile, campaign.BoardId)
             ?? (item is null ? $"A campanha não tem nenhum {campaign.Profile.Network.PostWord()} ativo." : null);
         var publication = new Publication
@@ -150,7 +151,7 @@ public class CampaignWorker(IServiceScopeFactory scopes, StoreClock clock, ILogg
         if (obstacle is null)
         {
             // Passa a vez antes de enviar: uma imagem com problema não pode travar a campanha nela.
-            campaign.AdvancePast(item!);
+            campaign.AdvancePast(item!, recentElsewhere: recent);
         }
         else
         {

@@ -73,6 +73,8 @@ function PostPicker({ posts, saved, repeats, random, value, error, onChange }: P
                         state?.isNext &&
                           (random ? 'Sorteado para o próximo envio' : 'Próximo da fila'),
                         random && repeats && state?.isDone && 'Já saiu nesta volta',
+                        state?.isHeldBack &&
+                          'Saiu há pouco em outra campanha: fica para o fim da volta',
                         !repeats &&
                           state?.isDone &&
                           !state.lastPublishedAt &&

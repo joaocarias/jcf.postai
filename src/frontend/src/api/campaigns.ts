@@ -18,6 +18,8 @@ export type CampaignPost = {
   /** Já saiu nesta campanha; só importa quando a lista não recomeça. */
   isDone: boolean
   lastPublishedAt: string | null
+  /** Saiu há pouco por outra campanha do perfil e espera os outros desta volta. */
+  isHeldBack: boolean
 }
 
 /** Datas em AAAA-MM-DD e horários em HH:MM:SS, no fuso da loja. */

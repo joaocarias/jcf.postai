@@ -96,6 +96,9 @@ namespace Jcf.PostAI.Core.Data.Migrations
                     b.Property<Guid>("PostId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("IsDeferred")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsDone")
                         .HasColumnType("boolean");
 

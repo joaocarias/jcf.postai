@@ -120,6 +120,58 @@ public class CampaignTests
         Assert.DoesNotContain("b", Enumerable.Range(0, 20).Select(_ => SendRandom(random)));
     }
 
+    private string Send(IReadOnlySet<Guid> recent, Random? random = null)
+    {
+        var next = _campaign.NextPost(recent)!;
+        _campaign.AdvancePast(next, random, recent);
+        return next.Post.Name;
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Aleatoria_o_que_saiu_em_outra_campanha_espera_os_outros(int seed)
+    {
+        var random = new Random(seed);
+        Post a = New("a"), b = New("b"), c = New("c"), d = New("d");
+        SetPosts(a, b, c, d);
+        _campaign.SetRandomOrder(true, random);
+
+        // b saiu há pouco pela campanha A; as 24 horas acabam no meio da volta.
+        var sent = new List<string> { Send(new HashSet<Guid> { b.Id }, random), Send(new HashSet<Guid> { b.Id }, random) };
+        sent.Add(Send(new HashSet<Guid>(), random));
+        sent.Add(Send(new HashSet<Guid>(), random));
+
+        Assert.Equal("b", sent[3]);
+        // Na volta seguinte, b concorre como os outros.
+        var next = Enumerable.Range(0, 4).Select(_ => Send(new HashSet<Guid>(), random)).ToList();
+        Assert.Equal(["a", "b", "c", "d"], next.Order());
+    }
+
+    [Fact]
+    public void Na_ordem_da_lista_o_que_saiu_em_outra_campanha_vai_para_o_fim_da_volta()
+    {
+        Post a = New("a"), b = New("b"), c = New("c");
+        SetPosts(a, b, c);
+        var recentA = new HashSet<Guid> { a.Id };
+
+        Assert.Equal(["b", "c", "a"], new[] { Send(recentA), Send(recentA), Send(recentA) });
+        // Passadas as 24 horas, a lista segue a partir de onde parou.
+        var none = new HashSet<Guid>();
+        Assert.Equal(["b", "c", "a"], new[] { Send(none), Send(none), Send(none) });
+    }
+
+    [Fact]
+    public void Se_todos_sairam_em_outra_campanha_segue_a_ordem()
+    {
+        Post a = New("a"), b = New("b");
+        SetPosts(a, b);
+        var all = new HashSet<Guid> { a.Id, b.Id };
+
+        Assert.Equal(["a", "b"], new[] { Send(all), Send(all) });
+    }
+
     [Fact]
     public void A_lista_gira_em_ciclo_e_pula_os_arquivados()
     {

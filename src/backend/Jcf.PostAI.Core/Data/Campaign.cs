@@ -53,7 +53,7 @@ public class Campaign
         {
             if (RepeatsPosts)
             {
-                Posts.ForEach(p => p.IsDone = false);
+                Posts.ForEach(p => p.IsDone = p.IsDeferred = false);
             }
             var pending = Posts.Where(p => !p.IsDone).ToList();
             if (pending.Count > 0)
@@ -91,22 +91,34 @@ public class Campaign
         NextPosition = next is null ? 0 : Posts.Single(p => p.PostId == next).Position;
     }
 
-    /// <summary>Próximo a publicar, sem contar os arquivados nem, se a lista não recomeça, os que já saíram.</summary>
-    public CampaignPost? NextPost()
+    /// <summary>
+    /// Próximo a publicar, sem contar os arquivados nem, se a lista não recomeça, os que já saíram.
+    /// Quem saiu há pouco por outra campanha do perfil fica para o fim da volta, se houver outro para sair antes.
+    /// </summary>
+    /// <param name="recentElsewhere">Posts que o perfil publicou nas últimas 24 horas fora desta campanha.</param>
+    public CampaignPost? NextPost(IReadOnlySet<Guid>? recentElsewhere = null)
     {
-        if (!IsRandomOrder)
-        {
-            return InTurnOrder().FirstOrDefault(p => !p.Post.IsArchived && (RepeatsPosts || !p.IsDone));
-        }
-        // O sorteio já foi feito ao passar a vez e está em NextPosition, que vem primeiro.
-        var active = InTurnOrder().Where(p => !p.Post.IsArchived).ToList();
-        return active.FirstOrDefault(p => !p.IsDone) ?? (RepeatsPosts ? active.FirstOrDefault() : null);
+        var candidates = Candidates().ToList();
+        return candidates.FirstOrDefault(p => !IsHeldBack(p, recentElsewhere)) ?? candidates.FirstOrDefault();
     }
 
     /// <summary>Passa a vez para o seguinte; depois do último, volta ao primeiro. Na ordem aleatória, sorteia o seguinte.</summary>
-    public void AdvancePast(CampaignPost post, Random? random = null)
+    /// <param name="recentElsewhere">O mesmo conjunto usado para escolher o post.</param>
+    public void AdvancePast(CampaignPost post, Random? random = null, IReadOnlySet<Guid>? recentElsewhere = null)
     {
+        // Quem ficou para trás por ter saído em outra campanha guarda isso, mesmo depois que as 24 horas passarem.
+        var candidates = Candidates().Where(p => p != post);
+        if (!IsRandomOrder)
+        {
+            candidates = Candidates().TakeWhile(p => p != post);
+        }
+        foreach (var skipped in candidates.Where(p => IsHeldBack(p, recentElsewhere)).ToList())
+        {
+            skipped.IsDeferred = true;
+        }
+
         post.IsDone = true;
+        post.IsDeferred = false;
         NextPosition = (post.Position + 1) % Posts.Count;
         if (!IsRandomOrder)
         {
@@ -118,13 +130,40 @@ public class Campaign
         if (remaining.Count == 0 && RepeatsPosts)
         {
             // Todos saíram: começa outra volta, sem repetir em seguida o que acabou de sair.
-            Posts.ForEach(p => p.IsDone = false);
+            Posts.ForEach(p => p.IsDone = p.IsDeferred = false);
             remaining = active.Count > 1 ? [.. active.Where(p => p != post)] : active;
+        }
+        var first = remaining.Where(p => !IsHeldBack(p, recentElsewhere)).ToList();
+        if (first.Count > 0)
+        {
+            remaining = first;
         }
         if (remaining.Count > 0)
         {
             NextPosition = remaining[(random ?? Random.Shared).Next(remaining.Count)].Position;
         }
+    }
+
+    /// <summary>Os que podem sair agora, na ordem de vez. No sorteio, o sorteado vem primeiro.</summary>
+    private IEnumerable<CampaignPost> Candidates()
+    {
+        var active = InTurnOrder().Where(p => !p.Post.IsArchived).ToList();
+        if (!IsRandomOrder)
+        {
+            return RepeatsPosts ? active : active.Where(p => !p.IsDone);
+        }
+        var pending = active.Where(p => !p.IsDone).ToList();
+        return pending.Count > 0 || !RepeatsPosts ? pending : active;
+    }
+
+    /// <summary>
+    /// Deve esperar os outros da volta. No sorteio, vale até o fim da volta. Na ordem da lista, ele é pulado uma vez
+    /// e sai quando a lista der a volta e chegar nele de novo, ou seja, depois de todos os outros.
+    /// </summary>
+    private bool IsHeldBack(CampaignPost post, IReadOnlySet<Guid>? recentElsewhere)
+    {
+        var isRecent = recentElsewhere?.Contains(post.PostId) == true;
+        return IsRandomOrder ? post.IsDeferred || isRecent : isRecent && !post.IsDeferred;
     }
 
     private IEnumerable<CampaignPost> InTurnOrder() =>
@@ -146,6 +185,9 @@ public class CampaignPost
     /// para uma queda no meio não duplicar a publicação.
     /// </summary>
     public bool IsDone { get; set; }
+
+    /// <summary>Ficou para o fim da volta porque tinha acabado de sair por outra campanha do perfil.</summary>
+    public bool IsDeferred { get; set; }
 
     public DateTime? LastPublishedAt { get; private set; }
 }

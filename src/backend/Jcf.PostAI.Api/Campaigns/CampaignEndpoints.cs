@@ -8,7 +8,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Jcf.PostAI.Api.Campaigns;
 
-public record CampaignPostResponse(Guid Id, string Name, bool IsArchived, bool IsNext, bool IsDone, DateTime? LastPublishedAt);
+/// <param name="IsHeldBack">Saiu há pouco por outra campanha do perfil e espera os outros desta volta.</param>
+public record CampaignPostResponse(Guid Id, string Name, bool IsArchived, bool IsNext, bool IsDone, DateTime? LastPublishedAt, bool IsHeldBack);
 
 /// <param name="NextSendAt">Só na campanha ativa, quando ainda há envio hoje.</param>
 public record CampaignResponse(
@@ -78,7 +79,7 @@ public static class CampaignEndpoints
         var responses = new List<CampaignResponse>();
         foreach (var sameProfile in campaigns.GroupBy(c => c.ProfileId))
         {
-            var history = await SendHistory.LoadAsync(db, sameProfile.Key, ct);
+            var history = await SendHistory.LoadAsync(db, sameProfile.Key, clock.UtcNow, ct);
             // A mais recente, que tem prioridade, vem primeiro.
             responses.AddRange(sameProfile
                 .OrderByDescending(c => c.CreatedAt)
@@ -100,7 +101,7 @@ public static class CampaignEndpoints
             .Include(c => c.Posts).ThenInclude(p => p.Post)
             .Where(c => c.ProfileId == campaign.ProfileId)
             .ToListAsync(ct);
-        var history = await SendHistory.LoadAsync(db, campaign.ProfileId, ct);
+        var history = await SendHistory.LoadAsync(db, campaign.ProfileId, clock.UtcNow, ct);
         return TypedResults.Ok(ToResponse(campaign, sameProfile, history, clock.Now));
     }
 
@@ -295,7 +296,8 @@ public static class CampaignEndpoints
         var nextSlot = status == CampaignStatus.Active
             ? CampaignRules.FindNextSlot(campaign, history.LastPublished, history.LastAttempt, now)
             : null;
-        var next = campaign.NextPost();
+        var recent = history.RecentElsewhere(campaign.Id);
+        var next = campaign.NextPost(recent);
         return new CampaignResponse(
             campaign.Id,
             campaign.ProfileId,
@@ -314,7 +316,9 @@ public static class CampaignEndpoints
             status,
             nextSlot is { } slot ? StoreClock.ToUtc(slot) : null,
             [.. campaign.Posts.OrderBy(p => p.Position).Select(p =>
-                new CampaignPostResponse(p.PostId, p.Post.Name, p.Post.IsArchived, p == next, p.IsDone, p.LastPublishedAt))]);
+                new CampaignPostResponse(
+                    p.PostId, p.Post.Name, p.Post.IsArchived, p == next, p.IsDone, p.LastPublishedAt,
+                    p != next && !(campaign.IsRandomOrder && p.IsDone) && (p.IsDeferred || recent.Contains(p.PostId))))]);
     }
 
     private static ValidationProblem Invalid(string field, string message) =>
