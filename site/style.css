@@ -1,0 +1,162 @@
+@font-face {
+  font-family: Archivo;
+  src: url('archivo.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+:root {
+  --wall: #bcd8dc;
+  --ink: #14304a;
+  --lamp: #f5c445;
+  --leaf: #2f6b4f;
+  --paper: #fff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.125rem/1.6 Archivo, sans-serif;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+a:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+h1,
+h2 {
+  margin: 0;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2.5rem, 7vw, 4.75rem);
+  font-weight: 800;
+  font-stretch: 115%;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: 1.6rem;
+}
+
+p,
+ul {
+  margin: 1rem 0 0;
+}
+
+header,
+main > section,
+footer {
+  padding-inline: max(1.25rem, (100% - 68rem) / 2);
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  padding-block: 1.25rem;
+  background: var(--wall);
+}
+
+header a:first-child {
+  font-weight: 800;
+  text-decoration: none;
+}
+
+/* A abertura é uma parede; a estante fica apoiada no piso, que é a seção seguinte. */
+.wall {
+  display: grid;
+  align-items: end;
+  gap: 2.5rem 4rem;
+  padding-top: clamp(2rem, 6vw, 5rem);
+  background: var(--wall);
+}
+
+.wall p {
+  max-width: 32rem;
+  font-size: 1.3rem;
+}
+
+.wall svg {
+  display: block;
+  width: 100%;
+  max-width: 30rem;
+  justify-self: center;
+}
+
+.floor {
+  padding-block: 3rem;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.floor a:focus-visible,
+footer a:focus-visible {
+  outline-color: var(--lamp);
+}
+
+.columns {
+  display: grid;
+  gap: 2.5rem 4rem;
+  padding-block: clamp(3rem, 7vw, 5rem);
+}
+
+.floor p,
+.columns p,
+.policy p,
+.policy li {
+  max-width: 65ch;
+}
+
+.policy {
+  padding-block: clamp(2rem, 6vw, 4rem);
+}
+
+.policy h1 {
+  font-size: clamp(2.1rem, 5vw, 3.25rem);
+}
+
+.policy h2 {
+  margin-top: 2.75rem;
+}
+
+.policy li + li {
+  margin-top: 0.5rem;
+}
+
+footer {
+  padding-block: 2rem;
+  border-top: 1px solid var(--wall);
+  font-size: 1rem;
+}
+
+footer p:first-child {
+  margin: 0;
+}
+
+@media (min-width: 52rem) {
+  .wall,
+  .columns {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .wall > div {
+    align-self: center;
+    padding-bottom: 4rem;
+  }
+}
