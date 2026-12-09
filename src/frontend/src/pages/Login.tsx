@@ -2,7 +2,7 @@ import { IconArrowLeft, IconLogin2 } from '@tabler/icons-react'
 import { useState, type SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { homePath, login } from '../api/auth.ts'
-import { Field } from '../components/Field.tsx'
+import { Field, PasswordField } from '../components/Field.tsx'
 import { ErrorMessage } from '../components/Messages.tsx'
 import Poster, { type PosterLine } from '../components/Poster.tsx'
 import {
@@ -60,10 +60,9 @@ function Login() {
         <h1 className={`${titleClass} mt-auto mb-7 pt-10 text-[clamp(3rem,6vw,4.5rem)]`}>Login</h1>
         <form className={`${formClass} mb-4 w-full max-w-[26rem]`} onSubmit={handleSubmit}>
           <Field label="E-mail" name="email" type="email" autoComplete="username" required />
-          <Field
+          <PasswordField
             label="Senha"
             name="password"
-            type="password"
             autoComplete="current-password"
             required
           />

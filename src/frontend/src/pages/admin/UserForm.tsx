@@ -11,7 +11,7 @@ import {
 } from '../../api/users.ts'
 import { useArea } from '../../components/area/context.ts'
 import DeleteAction from '../../components/DeleteAction.tsx'
-import { Field } from '../../components/Field.tsx'
+import { Field, PasswordField } from '../../components/Field.tsx'
 import { ErrorMessage } from '../../components/Messages.tsx'
 import {
   buttonClass,
@@ -115,10 +115,9 @@ function UserForm() {
             error={errors.email}
             required
           />
-          <Field
+          <PasswordField
             label={id ? 'Nova senha' : 'Senha'}
             name="password"
-            type="password"
             autoComplete="new-password"
             minLength={12}
             maxLength={128}
