@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useLocation } from 'react-router'
 import About from '../components/About.tsx'
 import Contact from '../components/Contact.tsx'
+import Features from '../components/Features.tsx'
 import Header from '../components/Header.tsx'
 import Hero from '../components/Hero.tsx'
 
@@ -21,11 +22,16 @@ function Landing() {
 
   return (
     <>
-      <title>Post AI: sua ideia vira post</title>
+      <title>Post AI: seus stories no Instagram, no horário certo</title>
+      <meta
+        name="description"
+        content="Cadastre os stories, monte a campanha e deixe o Post AI publicar no seu Instagram, no horário certo."
+      />
       <Header />
       <main>
         <Hero />
         <About />
+        <Features />
         <Contact />
       </main>
     </>

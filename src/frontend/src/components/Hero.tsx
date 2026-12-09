@@ -3,17 +3,20 @@ import { Link } from 'react-router'
 import Poster, { type PosterColor, type PosterLine } from './Poster.tsx'
 import { buttonClass, textLinkClass } from './styles.ts'
 
-type Example = {
-  idea: string
+type Story = {
+  time: string
+  title: string
   caption: string
   color: PosterColor
   lines: PosterLine[]
 }
 
-const examples: Example[] = [
+/** Uma campanha de exemplo: das 8h às 20h, um story a cada 2 horas. */
+const queue: Story[] = [
   {
-    idea: 'Sábado tem pão saindo do forno às 7h',
-    caption: 'Sábado o forno liga cedo. Às 7h tem pão quentinho esperando por você.',
+    time: '10:00',
+    title: 'Pão quentinho de sábado',
+    caption: 'Às 10:00 este story vai ao ar. Você não precisa abrir o Instagram.',
     color: 'red',
     lines: [
       { text: 'PÃO', height: 120, gap: 52 },
@@ -23,8 +26,9 @@ const examples: Example[] = [
     ],
   },
   {
-    idea: 'Banho com 20% de desconto às terças',
-    caption: 'Terça é dia de pet cheiroso: banho com 20% de desconto. Chame a gente e marque o horário.',
+    time: '12:00',
+    title: 'Banho com 20% de desconto',
+    caption: 'Duas horas depois sai o próximo da fila. O intervalo é o que você escolher.',
     color: 'black',
     lines: [
       { text: 'TERÇA', height: 72, gap: 24 },
@@ -34,8 +38,9 @@ const examples: Example[] = [
     ],
   },
   {
-    idea: 'Abri turma de violão para iniciantes',
-    caption: 'Nunca tocou? Melhor ainda. A nova turma de violão começa do zero, no seu ritmo.',
+    time: '14:00',
+    title: 'Turma de violão para iniciantes',
+    caption: 'Nenhum story se repete antes de todos os outros da campanha terem saído.',
     color: 'white',
     lines: [
       { text: 'VIOLÃO', height: 84, gap: 44 },
@@ -46,11 +51,11 @@ const examples: Example[] = [
   },
 ]
 
-/** Posição de cada cartaz na pilha; o primeiro fica na frente. */
+/** Posição de cada story na pilha; o primeiro fica na frente. */
 const sheetPositions = [
   'z-3 -rotate-[1.5deg]',
-  'z-2 translate-x-[9%] translate-y-[2%] rotate-[5deg]',
-  'z-1 -translate-x-[9%] translate-y-[1%] -rotate-[7deg]',
+  'z-2 translate-x-[12%] translate-y-[2%] rotate-[5deg]',
+  'z-1 -translate-x-[12%] translate-y-[1%] -rotate-[7deg]',
 ]
 
 function Hero() {
@@ -63,11 +68,11 @@ function Hero() {
     >
       <div>
         <h1 className="text-hero leading-[0.86] font-black text-balance font-stretch-[62%]">
-          Sua ideia vira post
+          Seus stories saem sozinhos
         </h1>
         <p className="mt-6 max-w-lg text-lead">
-          Escreva em uma frase o que você quer divulgar. O Post AI cria a arte e a legenda para as
-          suas redes sociais.
+          Cadastre as imagens, escolha o período e o intervalo. O Post AI publica um story por vez
+          no seu Instagram, no horário certo, mesmo com você longe do celular.
         </p>
         <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-4">
           <Link className={buttonClass()} to="/#sobre">
@@ -80,41 +85,42 @@ function Hero() {
       </div>
 
       <fieldset className="max-w-lg min-w-0">
-        <legend className="mb-2 font-bold">Escolha uma ideia de exemplo</legend>
-        {examples.map((example, index) => (
+        <legend className="mb-2 font-bold">A fila de stories de uma campanha</legend>
+        {queue.map((story, index) => (
           <label
-            key={example.idea}
+            key={story.title}
             className="flex cursor-pointer items-baseline gap-3 py-2 has-checked:font-bold"
           >
             <input
               className="size-[1.1rem] flex-none translate-y-[0.15rem] accent-brand"
               type="radio"
-              name="idea"
+              name="story"
               checked={index === selected}
               onChange={() => setSelected(index)}
             />
-            {example.idea}
+            <span className="w-12 flex-none tabular-nums">{story.time}</span>
+            {story.title}
           </label>
         ))}
       </fieldset>
 
-      <div className="w-[min(82%,22rem)] justify-self-center max-md:mt-2 md:col-start-2 md:row-span-2 md:row-start-1 md:w-[min(100%,25rem)]">
-        <div className="relative aspect-3/4">
-          {examples.map((example, index) => {
-            const position = (index - selected + examples.length) % examples.length
+      <div className="w-[min(62%,17rem)] justify-self-center max-md:mt-2 md:col-start-2 md:row-span-2 md:row-start-1 md:w-[min(68%,19rem)]">
+        <div className="relative aspect-9/16">
+          {queue.map((story, index) => {
+            const position = (index - selected + queue.length) % queue.length
             return (
               <div
-                key={example.idea}
+                key={story.title}
                 className={`absolute inset-0 transition-[translate,rotate] duration-450 ease-sheet motion-reduce:transition-none ${sheetPositions[position]}`}
                 aria-hidden={position !== 0}
               >
-                <Poster lines={example.lines} color={example.color} />
+                <Poster lines={story.lines} color={story.color} story />
               </div>
             )
           })}
         </div>
         <p className="mt-10 min-h-[4.65em] font-medium" aria-live="polite">
-          {examples[selected].caption}
+          {queue[selected].caption}
         </p>
       </div>
     </section>

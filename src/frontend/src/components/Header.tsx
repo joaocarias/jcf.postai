@@ -5,6 +5,7 @@ import { buttonClass, buttonIconClass, headerClass, logoClass } from './styles.t
 const links = [
   { to: '/#home', label: 'Home' },
   { to: '/#sobre', label: 'Sobre' },
+  { to: '/#recursos', label: 'Recursos' },
   { to: '/#contato', label: 'Contato' },
 ]
 
