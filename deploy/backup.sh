@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # Um .env salvo no Windows tem fim de linha CRLF, que entraria nos valores.
-set -a; . <(tr -d '' < ./.env); set +a
+set -a; . <(tr -d '\015' < ./.env); set +a
 : "${STORAGE_BUCKET:?defina STORAGE_BUCKET no .env}"
 
 name="postai-$(date -u +%Y%m%d-%H%M%S).sql.gz"
