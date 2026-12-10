@@ -27,12 +27,15 @@ builder.Services.AddDataProtection()
     .SetApplicationName("jcf.postai")
     .PersistKeysToDbContext<AppDbContext>();
 
-// No Docker o backend só é acessível pelo nginx, então o último proxy é confiável.
+// No Docker o backend só é acessível pelo nginx, então os proxies da cadeia são confiáveis.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
     options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();
+    // Em servidores há dois saltos (Caddy e depois nginx) antes do backend; o padrão (1) para no
+    // primeiro e fica com o IP do Caddy, não o de quem acessou.
+    options.ForwardLimit = 2;
 });
 
 builder.Services.AddAuthorization();
