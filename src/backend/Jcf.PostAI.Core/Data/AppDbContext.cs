@@ -14,6 +14,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<CampaignPost> CampaignPosts => Set<CampaignPost>();
     public DbSet<Publication> Publications => Set<Publication>();
     public DbSet<PublishingSettings> PublishingSettings => Set<PublishingSettings>();
+    public DbSet<AccessCapture> AccessCaptures => Set<AccessCapture>();
 
     // Chaves que cifram o cookie de login; no banco, as sessões sobrevivem à troca do container.
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -86,6 +87,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             settings.Property(s => s.Id).ValueGeneratedNever();
             settings.HasData(new PublishingSettings());
+        });
+        modelBuilder.Entity<AccessCapture>(capture =>
+        {
+            capture.Property(c => c.Ip).HasMaxLength(45);
+            capture.Property(c => c.DeviceType).HasMaxLength(50);
+            capture.Property(c => c.UserAgent).HasMaxLength(500);
+            capture.Property(c => c.PhotoKey).HasMaxLength(200);
+            capture.Property(c => c.ScreenshotKey).HasMaxLength(200);
+            capture.HasIndex(c => c.CreatedAt);
         });
         modelBuilder.Entity<IdentityRole<Guid>>(role =>
         {

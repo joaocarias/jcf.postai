@@ -6,6 +6,7 @@ using Jcf.PostAI.Api.Data;
 using Jcf.PostAI.Api.Instagram;
 using Jcf.PostAI.Api.Pinterest;
 using Jcf.PostAI.Api.Posts;
+using Jcf.PostAI.Api.Processes;
 using Jcf.PostAI.Api.Profiles;
 using Jcf.PostAI.Api.Publications;
 using Jcf.PostAI.Api.Swagger;
@@ -90,6 +91,9 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy(AuthEndpoints.LoginRateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
         http.Connection.RemoteIpAddress?.ToString() ?? "",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+    options.AddPolicy(ProcessEndpoints.CaptureRateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1) }));
 });
 
 var app = builder.Build();
@@ -137,5 +141,6 @@ app.MapPostEndpoints();
 app.MapCampaignEndpoints();
 app.MapPublishPostEndpoints();
 app.MapPublicationEndpoints();
+app.MapProcessEndpoints();
 
 app.Run();

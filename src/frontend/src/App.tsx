@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router'
 import AreaLayout from './components/area/AreaLayout.tsx'
 import AdminHome from './pages/admin/AdminHome.tsx'
 import { adminMenu } from './pages/admin/menu.ts'
+import ProcessList from './pages/admin/ProcessList.tsx'
 import PublishingPause from './pages/admin/PublishingPause.tsx'
 import UserForm from './pages/admin/UserForm.tsx'
 import UserList from './pages/admin/UserList.tsx'
@@ -22,6 +23,7 @@ import SendPost from './pages/app/SendPost.tsx'
 import Landing from './pages/Landing.tsx'
 import Login from './pages/Login.tsx'
 import Privacy from './pages/Privacy.tsx'
+import Processes from './pages/Processes.tsx'
 
 function App() {
   return (
@@ -29,6 +31,7 @@ function App() {
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/privacidade" element={<Privacy />} />
+      <Route path="/processos" element={<Processes />} />
       <Route path="/app" element={<AreaLayout key="app" menu={appMenu} />}>
         <Route index element={<AppHome />} />
         {networks.map((network) => (
@@ -61,6 +64,7 @@ function App() {
       <Route path="/admin" element={<AreaLayout key="admin" menu={adminMenu} adminOnly />}>
         <Route index element={<AdminHome />} />
         <Route path="envios" element={<PublishingPause />} />
+        <Route path="processos" element={<ProcessList />} />
         <Route path="usuarios" element={<UserList />} />
         <Route path="usuarios/novo" element={<UserForm key="novo" />} />
         <Route path="usuarios/:id" element={<UserForm />} />
