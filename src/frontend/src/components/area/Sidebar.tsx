@@ -14,6 +14,8 @@ export type MenuGroup = {
   badgeClass?: string
   /** Começo do endereço das páginas do grupo. */
   path: string
+  /** Rede que o grupo representa, quando há uma; usada para esconder o grupo sem permissão. */
+  networkId?: 'instagram' | 'pinterest'
   children: MenuLink[]
 }
 
@@ -24,8 +26,7 @@ export type AreaMenu = {
   groups: MenuGroup[]
 }
 
-const itemClass =
-  'flex w-full items-center gap-4 rounded-full px-4 py-3 text-left hover:bg-fill/70'
+const itemClass = 'flex w-full items-center gap-4 rounded-full px-4 py-3 text-left hover:bg-fill/70'
 
 function isInside(group: MenuGroup, pathname: string) {
   return pathname.startsWith(`${group.path}/`)
@@ -40,7 +41,11 @@ function MenuItem({ item, end }: { item: MenuLink; end?: boolean }) {
     >
       {({ isActive }) => (
         <>
-          <item.icon className="size-6 flex-none" stroke={isActive ? 2.5 : 1.75} aria-hidden="true" />
+          <item.icon
+            className="size-6 flex-none"
+            stroke={isActive ? 2.5 : 1.75}
+            aria-hidden="true"
+          />
           {item.label}
         </>
       )}
@@ -100,7 +105,9 @@ type Props = {
 function Sidebar({ menu, user, theme, onToggleTheme, onLogout }: Props) {
   const { pathname } = useLocation()
   const current =
-    menu.groups.length === 1 ? menu.groups[0] : menu.groups.find((group) => isInside(group, pathname))
+    menu.groups.length === 1
+      ? menu.groups[0]
+      : menu.groups.find((group) => isInside(group, pathname))
   // A barra do celular não comporta todos os grupos: mostra o aberto ou, na home, a entrada de cada um.
   const shortcuts = [
     menu.home,
@@ -128,9 +135,7 @@ function Sidebar({ menu, user, theme, onToggleTheme, onLogout }: Props) {
               >
                 <NetworkBadge
                   icon={group.icon}
-                  className={
-                    group === current ? (group.badgeClass ?? '') : 'bg-fill text-ink!'
-                  }
+                  className={group === current ? (group.badgeClass ?? '') : 'bg-fill text-ink!'}
                 />
               </Link>
             ))}
@@ -194,7 +199,11 @@ function Sidebar({ menu, user, theme, onToggleTheme, onLogout }: Props) {
               >
                 {({ isActive }) => (
                   <>
-                    <item.icon className="size-6" stroke={isActive ? 2.5 : 1.75} aria-hidden="true" />
+                    <item.icon
+                      className="size-6"
+                      stroke={isActive ? 2.5 : 1.75}
+                      aria-hidden="true"
+                    />
                     {item.label}
                   </>
                 )}

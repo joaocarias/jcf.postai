@@ -27,6 +27,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             user.ToTable("Users");
             user.Property(u => u.Name).HasMaxLength(100);
+            user.Property(u => u.InstagramEnabled).HasDefaultValue(true);
+            user.Property(u => u.PinterestEnabled).HasDefaultValue(false);
             user.HasIndex(u => u.NormalizedEmail).HasDatabaseName("EmailIndex").IsUnique();
         });
         modelBuilder.Entity<SocialProfile>(profile =>

@@ -18,6 +18,7 @@ export const appMenu: AreaMenu = {
     icon: network.icon,
     badgeClass: network.badgeClass,
     path: network.path,
+    networkId: network.id,
     children: [
       { label: 'Perfil', icon: IconUserSquareRounded, to: `${network.path}/perfil` },
       { label: network.sendTitle, icon: IconPhotoUp, to: network.sendPath },

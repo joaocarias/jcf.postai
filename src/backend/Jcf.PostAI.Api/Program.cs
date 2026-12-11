@@ -117,6 +117,7 @@ app.UseNetworkRoute();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseNetworkPermission();
 
 app.MapGet("/api/health", async (NpgsqlDataSource db, ILogger<Program> logger, CancellationToken ct) =>
 {

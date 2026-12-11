@@ -18,5 +18,11 @@ public class User : IdentityUser<Guid>
 
     public string Name { get; set; } = "";
 
+    /// <summary>Todo usuário básico já começa com acesso ao Instagram; o admin pode tirar depois.</summary>
+    public bool InstagramEnabled { get; set; } = true;
+
+    /// <summary>Diferente do Instagram, o Pinterest começa desligado: o admin libera quando quiser.</summary>
+    public bool PinterestEnabled { get; set; }
+
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
 }

@@ -2,13 +2,7 @@ import { IconCheck } from '@tabler/icons-react'
 import { useEffect, useState, type SubmitEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError, type FieldErrors } from '../../api/client.ts'
-import {
-  createUser,
-  deleteUser,
-  getUser,
-  updateUser,
-  type User,
-} from '../../api/users.ts'
+import { createUser, deleteUser, getUser, updateUser, type User } from '../../api/users.ts'
 import { useArea } from '../../components/area/context.ts'
 import DeleteAction from '../../components/DeleteAction.tsx'
 import { Field, PasswordField } from '../../components/Field.tsx'
@@ -51,6 +45,8 @@ function UserForm() {
       password: String(data.get('password')),
       // Campo desabilitado não entra no FormData.
       isAdmin: isSelf || data.has('isAdmin'),
+      instagramEnabled: data.has('instagramEnabled'),
+      pinterestEnabled: data.has('pinterestEnabled'),
     }
     setErrors({})
     setError('')
@@ -146,6 +142,30 @@ function UserForm() {
                 ? 'Você não pode remover o seu próprio acesso.'
                 : 'Permite entrar nesta área e gerenciar usuários.'}
             </p>
+          </div>
+          <div>
+            <label className="flex cursor-pointer items-center gap-3 font-semibold">
+              <input
+                className="size-5 accent-brand"
+                name="instagramEnabled"
+                type="checkbox"
+                defaultChecked={user ? user.instagramEnabled : true}
+              />
+              Acesso ao Instagram
+            </label>
+            <p className="mt-[0.4rem]">Todo usuário já começa com este acesso.</p>
+          </div>
+          <div>
+            <label className="flex cursor-pointer items-center gap-3 font-semibold">
+              <input
+                className="size-5 accent-brand"
+                name="pinterestEnabled"
+                type="checkbox"
+                defaultChecked={user ? user.pinterestEnabled : false}
+              />
+              Acesso ao Pinterest
+            </label>
+            <p className="mt-[0.4rem]">Precisa ser liberado pelo admin.</p>
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <button className={buttonClass()} type="submit" disabled={pending}>

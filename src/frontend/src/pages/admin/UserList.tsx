@@ -3,7 +3,12 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { listUsers, type User } from '../../api/users.ts'
 import { ErrorMessage, SuccessMessage } from '../../components/Messages.tsx'
-import { buttonClass, buttonIconClass, pageTitleClass, secondaryButtonClass } from '../../components/styles.ts'
+import {
+  buttonClass,
+  buttonIconClass,
+  pageTitleClass,
+  secondaryButtonClass,
+} from '../../components/styles.ts'
 
 const dateFormat = new Intl.DateTimeFormat('pt-BR')
 
@@ -38,6 +43,7 @@ function UserList() {
             <tr className="border-b border-line text-sm text-muted">
               <th className="py-3 pr-4">Usuário</th>
               <th className="py-3 pr-4">Perfil</th>
+              <th className="py-3 pr-4 max-sm:hidden">Redes</th>
               <th className="py-3 pr-4 max-sm:hidden">Cadastro</th>
               <th className="py-3">
                 <span className="sr-only">Ações</span>
@@ -52,6 +58,11 @@ function UserList() {
                   <span className="text-muted">{user.email}</span>
                 </td>
                 <td className="py-3 pr-4">{user.isAdmin ? 'Admin' : 'Usuário'}</td>
+                <td className="py-3 pr-4 text-muted max-sm:hidden">
+                  {[user.instagramEnabled && 'Instagram', user.pinterestEnabled && 'Pinterest']
+                    .filter(Boolean)
+                    .join(', ') || '—'}
+                </td>
                 <td className="py-3 pr-4 max-sm:hidden">
                   {dateFormat.format(new Date(user.createdAt))}
                 </td>

@@ -10,7 +10,13 @@ public record LoginRequest(
     [Required, EmailAddress, MaxLength(254)] string Email,
     [Required, MaxLength(128)] string Password);
 
-public record CurrentUser(Guid Id, string Name, string Email, IEnumerable<string> Roles);
+public record CurrentUser(
+    Guid Id,
+    string Name,
+    string Email,
+    IEnumerable<string> Roles,
+    bool InstagramEnabled,
+    bool PinterestEnabled);
 
 public static class AuthEndpoints
 {
@@ -40,7 +46,7 @@ public static class AuthEndpoints
     }
 
     private static async Task<CurrentUser> ToCurrentUserAsync(UserManager<User> users, User user) =>
-        new(user.Id, user.Name, user.Email!, await users.GetRolesAsync(user));
+        new(user.Id, user.Name, user.Email!, await users.GetRolesAsync(user), user.InstagramEnabled, user.PinterestEnabled);
 
     private static async Task<Results<Ok<CurrentUser>, UnauthorizedHttpResult>> LoginAsync(
         LoginRequest request,

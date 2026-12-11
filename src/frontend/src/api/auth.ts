@@ -1,9 +1,23 @@
-export type CurrentUser = { id: string; name: string; email: string; roles: string[] }
+export type CurrentUser = {
+  id: string
+  name: string
+  email: string
+  roles: string[]
+  instagramEnabled: boolean
+  pinterestEnabled: boolean
+}
 
 export type LoginFailure = 'invalid' | 'blocked'
 
 export function isAdmin(user: CurrentUser) {
   return user.roles.includes('Admin')
+}
+
+/** O admin não é bloqueado pela própria tela de permissões. */
+export function hasNetworkAccess(user: CurrentUser, networkId: 'instagram' | 'pinterest') {
+  return (
+    isAdmin(user) || (networkId === 'instagram' ? user.instagramEnabled : user.pinterestEnabled)
+  )
 }
 
 /** Área inicial de cada perfil de acesso. */

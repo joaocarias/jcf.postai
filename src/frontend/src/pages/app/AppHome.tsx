@@ -1,6 +1,7 @@
 import { IconPhotoUp, IconPlus } from '@tabler/icons-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import { hasNetworkAccess } from '../../api/auth.ts'
 import { listPosts, postImageUrl, type Post } from '../../api/posts.ts'
 import { listProfiles, type Profile } from '../../api/profiles.ts'
 import { useArea } from '../../components/area/context.ts'
@@ -14,22 +15,29 @@ const wallSize = 16
 
 type WithNetwork<T> = T & { network: Network }
 
-async function loadAll<T>(list: (network: Network['id']) => Promise<T[]>) {
-  const lists = await Promise.all(networks.map((network) => list(network.id)))
+async function loadAll<T>(
+  allowedNetworks: Network[],
+  list: (network: Network['id']) => Promise<T[]>,
+) {
+  const lists = await Promise.all(allowedNetworks.map((network) => list(network.id)))
   return lists.flatMap((items, index) =>
-    items.map((item): WithNetwork<T> => ({ ...item, network: networks[index] })),
+    items.map((item): WithNetwork<T> => ({ ...item, network: allowedNetworks[index] })),
   )
 }
 
 /** Perfis em fila, como os stories do Instagram, e imagens em mural, como no Pinterest. */
 function AppHome() {
   const { currentUser } = useArea()
+  const allowedNetworks = useMemo(
+    () => networks.filter((network) => hasNetworkAccess(currentUser, network.id)),
+    [currentUser],
+  )
   const [profiles, setProfiles] = useState<WithNetwork<Profile>[]>()
   const [posts, setPosts] = useState<WithNetwork<Post>[]>()
   const [error, setError] = useState('')
 
   useEffect(() => {
-    Promise.all([loadAll(listProfiles), loadAll(listPosts)])
+    Promise.all([loadAll(allowedNetworks, listProfiles), loadAll(allowedNetworks, listPosts)])
       .then(([allProfiles, allPosts]) => {
         setProfiles(allProfiles)
         setPosts(
@@ -40,7 +48,7 @@ function AppHome() {
         )
       })
       .catch(() => setError('Não foi possível carregar a página. Recarregue.'))
-  }, [])
+  }, [allowedNetworks])
 
   return (
     <div className="max-w-6xl">
@@ -75,7 +83,11 @@ function AppHome() {
                         size="large"
                       />
                       <span className="absolute right-0 bottom-0 rounded-full border-2 border-page">
-                        <NetworkBadge icon={network.icon} className={network.badgeClass} size="small" />
+                        <NetworkBadge
+                          icon={network.icon}
+                          className={network.badgeClass}
+                          size="small"
+                        />
                       </span>
                     </span>
                     <span className="w-full truncate text-center">{username}</span>
@@ -90,7 +102,7 @@ function AppHome() {
           )}
 
           <div className="flex flex-wrap gap-3">
-            {networks.map((network) => {
+            {allowedNetworks.map((network) => {
               const hasProfile = profiles.some((profile) => profile.network === network)
               const ActionIcon = hasProfile ? IconPhotoUp : IconPlus
               return (

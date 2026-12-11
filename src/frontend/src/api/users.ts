@@ -5,6 +5,8 @@ export type User = {
   name: string
   email: string
   isAdmin: boolean
+  instagramEnabled: boolean
+  pinterestEnabled: boolean
   createdAt: string
 }
 
@@ -13,6 +15,8 @@ export type UserInput = {
   email: string
   password: string
   isAdmin: boolean
+  instagramEnabled: boolean
+  pinterestEnabled: boolean
 }
 
 const baseUrl = '/api/admin/users'

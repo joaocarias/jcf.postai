@@ -8,20 +8,31 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Jcf.PostAI.Api.Users;
 
-public record UserResponse(Guid Id, string Name, string Email, bool IsAdmin, DateTime CreatedAt);
+public record UserResponse(
+    Guid Id,
+    string Name,
+    string Email,
+    bool IsAdmin,
+    bool InstagramEnabled,
+    bool PinterestEnabled,
+    DateTime CreatedAt);
 
 public record CreateUserRequest(
     [Required(ErrorMessage = "Informe o nome."), MaxLength(100, ErrorMessage = "Use no máximo 100 caracteres.")] string Name,
     [Required(ErrorMessage = "Informe o e-mail."), EmailAddress(ErrorMessage = "Informe um e-mail válido."), MaxLength(254, ErrorMessage = "Use no máximo 254 caracteres.")] string Email,
     [Required(ErrorMessage = "Informe a senha."), MaxLength(128, ErrorMessage = "Use no máximo 128 caracteres.")] string Password,
-    bool IsAdmin);
+    bool IsAdmin,
+    bool InstagramEnabled = true,
+    bool PinterestEnabled = false);
 
 /// <param name="Password">Nova senha; vazia mantém a atual.</param>
 public record UpdateUserRequest(
     [Required(ErrorMessage = "Informe o nome."), MaxLength(100, ErrorMessage = "Use no máximo 100 caracteres.")] string Name,
     [Required(ErrorMessage = "Informe o e-mail."), EmailAddress(ErrorMessage = "Informe um e-mail válido."), MaxLength(254, ErrorMessage = "Use no máximo 254 caracteres.")] string Email,
     [MaxLength(128, ErrorMessage = "Use no máximo 128 caracteres.")] string? Password,
-    bool IsAdmin);
+    bool IsAdmin,
+    bool InstagramEnabled = true,
+    bool PinterestEnabled = false);
 
 public static class UserEndpoints
 {
@@ -48,7 +59,12 @@ public static class UserEndpoints
     private static async Task<Results<Created<UserResponse>, ValidationProblem>> CreateAsync(
         CreateUserRequest request, AppDbContext db, UserManager<User> users)
     {
-        var user = new User(request.Email.Trim()) { Name = request.Name.Trim() };
+        var user = new User(request.Email.Trim())
+        {
+            Name = request.Name.Trim(),
+            InstagramEnabled = request.InstagramEnabled,
+            PinterestEnabled = request.PinterestEnabled,
+        };
 
         await using var transaction = await db.Database.BeginTransactionAsync();
         var result = await users.CreateAsync(user, request.Password);
@@ -64,7 +80,7 @@ public static class UserEndpoints
 
         return TypedResults.Created(
             $"/api/admin/users/{user.Id}",
-            new UserResponse(user.Id, user.Name, user.Email!, request.IsAdmin, user.CreatedAt));
+            new UserResponse(user.Id, user.Name, user.Email!, request.IsAdmin, user.InstagramEnabled, user.PinterestEnabled, user.CreatedAt));
     }
 
     private static async Task<Results<NoContent, NotFound, ValidationProblem>> UpdateAsync(
@@ -92,6 +108,8 @@ public static class UserEndpoints
 
         user.Name = request.Name.Trim();
         user.Email = user.UserName = request.Email.Trim();
+        user.InstagramEnabled = request.InstagramEnabled;
+        user.PinterestEnabled = request.PinterestEnabled;
         var result = await users.UpdateAsync(user);
 
         if (result.Succeeded && request.IsAdmin != await users.IsInRoleAsync(user, RoleNames.Admin))
@@ -160,6 +178,8 @@ public static class UserEndpoints
             u.Name,
             u.Email!,
             db.UserRoles.Any(ur => ur.UserId == u.Id && db.Roles.Any(r => r.Id == ur.RoleId && r.Name == RoleNames.Admin)),
+            u.InstagramEnabled,
+            u.PinterestEnabled,
             u.CreatedAt));
 
     private static bool IsSelf(ClaimsPrincipal principal, UserManager<User> users, User user) =>
